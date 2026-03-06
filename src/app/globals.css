@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg: #0b0f18;
+  --card: #111827;
+  --border: #1f2937;
+  --accent: #38bdf8;
+  --accent2: #a78bfa;
+  --green: #4ade80;
+  --yellow: #fde047;
+  --red: #fb7185;
+}
+
+body {
+  background: var(--bg);
+  color: #f8fafc;
+  font-family: 'Outfit', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: #475569; border-radius: 2px; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulse {
+  0%, 100% { opacity: .3; }
+  50% { opacity: .9; }
+}
+@keyframes scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(200%); }
+}
+
+.animate-fadeUp { animation: fadeUp .4s ease; }
+.animate-scan { animation: scan .9s linear infinite; }
+.animate-pulse-slow { animation: pulse 1s infinite; }
