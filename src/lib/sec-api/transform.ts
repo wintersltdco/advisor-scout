@@ -244,6 +244,20 @@ function upsertLead(
     lead.matchedStrategies
   );
 
+  // Accumulate keywords and exemptions across filings
+  existing.matchedKeywords = [
+    ...new Set([...existing.matchedKeywords, ...lead.matchedKeywords]),
+  ];
+  existing.exemptions = [
+    ...new Set([...existing.exemptions, ...lead.exemptions]),
+  ];
+
+  // Upgrade DST confidence (high > medium > low)
+  const confRank = { high: 3, medium: 2, low: 1 };
+  if (confRank[lead.dstConfidence] > confRank[existing.dstConfidence]) {
+    existing.dstConfidence = lead.dstConfidence;
+  }
+
   // Keep most recent filing info
   if ((lead.filedAt ?? "") > (existing.filedAt ?? "")) {
     existing.filedAt = lead.filedAt;
@@ -254,10 +268,14 @@ function upsertLead(
     existing.fundAccessionNo = lead.fundAccessionNo;
   }
 
+  // Fill in missing fields
   if (!existing.firmName && lead.firmName) existing.firmName = lead.firmName;
   if (!existing.firmCRD && lead.firmCRD) existing.firmCRD = lead.firmCRD;
   if (existing.firmType === "unknown" && lead.firmType !== "unknown") {
     existing.firmType = lead.firmType;
+  }
+  if (!existing.industryGroup && lead.industryGroup) {
+    existing.industryGroup = lead.industryGroup;
   }
 }
 
@@ -287,6 +305,20 @@ export function mergeStrategyResults(
             ...lead.statesOfSolicitation,
           ]),
         ];
+        existing.matchedKeywords = [
+          ...new Set([...existing.matchedKeywords, ...lead.matchedKeywords]),
+        ];
+        existing.exemptions = [
+          ...new Set([...existing.exemptions, ...lead.exemptions]),
+        ];
+        // Upgrade DST confidence
+        const confRank: Record<string, number> = { high: 3, medium: 2, low: 1 };
+        if ((confRank[lead.dstConfidence] ?? 0) > (confRank[existing.dstConfidence] ?? 0)) {
+          existing.dstConfidence = lead.dstConfidence;
+        }
+        if (!existing.industryGroup && lead.industryGroup) {
+          existing.industryGroup = lead.industryGroup;
+        }
       }
     }
   }

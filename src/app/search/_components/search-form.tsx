@@ -178,21 +178,19 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
           </Select>
         )}
 
-        {mode !== "smart" && (
-          <Select value={dateRange} onValueChange={(v) => setDateRange(v ?? "6m")}>
-            <SelectTrigger className="w-full sm:w-[130px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="1m">Past Month</SelectItem>
-              <SelectItem value="3m">Past 3 Months</SelectItem>
-              <SelectItem value="6m">Past 6 Months</SelectItem>
-              <SelectItem value="ytd">Year to Date</SelectItem>
-              <SelectItem value="1y">Past Year</SelectItem>
-              <SelectItem value="all">All Time</SelectItem>
-            </SelectContent>
-          </Select>
-        )}
+        <Select value={dateRange} onValueChange={(v) => setDateRange(v ?? "6m")}>
+          <SelectTrigger className="w-full sm:w-[130px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="1m">Past Month</SelectItem>
+            <SelectItem value="3m">Past 3 Months</SelectItem>
+            <SelectItem value="6m">Past 6 Months</SelectItem>
+            <SelectItem value="ytd">Year to Date</SelectItem>
+            <SelectItem value="1y">Past Year</SelectItem>
+            <SelectItem value="all">All Time</SelectItem>
+          </SelectContent>
+        </Select>
 
         <Button onClick={handleSubmit} disabled={isLoading} className="px-6">
           {isLoading ? (
