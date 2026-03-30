@@ -32,7 +32,7 @@ export async function queryFormD(
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
 
   try {
-    const res = await fetch(`${FORM_D_ENDPOINT}?token=${key}`, {
+    const res = await fetch(FORM_D_ENDPOINT, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -65,6 +65,13 @@ export async function queryFormD(
     }
 
     return (await res.json()) as FormDApiResponse;
+  } catch (err: any) {
+    if (err?.name === "AbortError") {
+      throw new Error(
+        `sec-api.io request timed out after ${REQUEST_TIMEOUT / 1000}s. Try a narrower search.`
+      );
+    }
+    throw err;
   } finally {
     clearTimeout(timeoutId);
   }

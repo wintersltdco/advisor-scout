@@ -24,7 +24,15 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const advisor = await request.json();
+    let advisor: any;
+    try {
+      advisor = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+    if (!advisor?.id || !advisor?.leadName) {
+      return NextResponse.json({ error: "Missing required fields: id, leadName" }, { status: 400 });
+    }
     const row = advisorToRow(advisor);
 
     const [inserted] = await db
