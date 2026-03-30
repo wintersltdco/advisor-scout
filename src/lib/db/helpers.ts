@@ -65,7 +65,7 @@ export function rowToSavedLead(row: SavedLeadRow): SavedLead {
     formType: row.formType,
     status: row.status as "new" | "saved" | "contacted" | "archived",
     notes: row.notes,
-    savedAt: row.savedAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
+    savedAt: row.savedAt?.toISOString() ?? new Date().toISOString(),
+    updatedAt: row.updatedAt?.toISOString() ?? new Date().toISOString(),
   };
 }

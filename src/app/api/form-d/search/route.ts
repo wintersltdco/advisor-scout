@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SearchParamsSchema } from "@/lib/sec-api/types";
+import { SearchParamsSchema, type SearchResult } from "@/lib/sec-api/types";
 import { fanOutSearch } from "@/lib/sec-api/fan-out";
 import { interpretQuery } from "@/lib/ai/interpret-query";
 import { cacheKey, getFromCache, setInCache, CACHE_TTL } from "@/lib/cache/redis";
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
 
     // Check cache (cached results don't cost anything)
     const key = cacheKey("search", validated);
-    const cached = await getFromCache<any>(key);
+    const cached = await getFromCache<SearchResult>(key);
     if (cached) {
       return NextResponse.json({ ...cached, meta: { ...cached.meta, cached: true } });
     }
@@ -69,24 +69,25 @@ export async function POST(req: NextRequest) {
     await setInCache(key, result, CACHE_TTL.SEARCH);
 
     return NextResponse.json(result);
-  } catch (err: any) {
-    console.error("[search route]", err.message?.slice(0, 300));
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("[search route]", msg.slice(0, 300));
 
-    if (err.name === "ZodError") {
+    if (err instanceof Error && err.name === "ZodError") {
       return NextResponse.json(
-        { error: "Invalid search parameters", details: err.errors },
+        { error: "Invalid search parameters", details: (err as any).errors },
         { status: 400 }
       );
     }
 
-    const status = err.message?.includes("rate limit")
+    const status = msg.includes("rate limit")
       ? 429
-      : err.message?.includes("invalid or expired")
+      : msg.includes("invalid or expired")
         ? 401
         : 500;
 
     return NextResponse.json(
-      { error: err.message || "Search failed" },
+      { error: msg || "Search failed" },
       { status }
     );
   }
