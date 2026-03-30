@@ -77,7 +77,7 @@ export async function paginateFormD(
 ): Promise<{ offerings: FormDOffering[]; total: number; pagesQueried: number }> {
   const allOfferings: FormDOffering[] = [];
   let totalReported = 0;
-  const maxPages = Math.min(60, Math.ceil(maxResults / PAGE_SIZE));
+  const maxPages = Math.min(20, Math.ceil(maxResults / PAGE_SIZE));
 
   for (let page = 0; page < maxPages; page++) {
     const from = page * PAGE_SIZE;
