@@ -91,13 +91,17 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
       return;
     }
 
+    // Validate required inputs per mode
+    if (mode === "firm" && !firmName.trim()) return;
+    if (mode === "custom" && !query.trim()) return;
+
     const params: SearchParams = {
       strategy: mode,
       dateFrom: getDateFrom(),
     };
 
     if (state && state !== "all") params.state = state;
-    if (mode === "firm" && firmName.trim()) params.firmName = firmName.trim();
+    if (mode === "firm") params.firmName = firmName.trim();
     if ((mode === "dst" || mode === "custom" || mode === "regD") && query.trim()) {
       params.keywords = query.trim().split(/[,;\s]+/).filter(Boolean);
     }

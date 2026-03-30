@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { QueryProvider } from "@/providers/query-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NavLinks } from "@/components/nav-links";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -50,18 +51,7 @@ export default function RootLayout({
               Advisor Scout
             </a>
             <div className="flex items-center gap-4 text-sm">
-              <a
-                href="/search"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Search
-              </a>
-              <a
-                href="/leads"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Saved Leads
-              </a>
+              <NavLinks />
               <ThemeToggle />
             </div>
           </div>

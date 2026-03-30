@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { AdvisorCard } from "./advisor-card";
 import { FacetFilters } from "./facet-filters";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +27,12 @@ export function SearchResults({
 }: SearchResultsProps) {
   const [filtered, setFiltered] = useState<AdvisorLead[] | null>(null);
   const [showAll, setShowAll] = useState(false);
+
+  // Reset state when search results change
+  useEffect(() => {
+    setFiltered(null);
+    setShowAll(false);
+  }, [result]);
 
   const advisors = filtered ?? result.advisors;
   const displayCount = showAll ? advisors.length : Math.min(50, advisors.length);
