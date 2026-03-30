@@ -10,7 +10,7 @@ const FIRM_WORDS =
   /\b(Securities|Capital|Partners|Group|Holdings|Management|Advisors|Advisory|Financial|Investments|Wealth|Asset|Fund|Trust|Bank|Insurance|Brokerage|Services|Associates|International|Global|National|Ventures|Consulting|Solutions|Resources|Strategies|Network|Equity|Credit|Properties|Realty|Real Estate)\b/i;
 
 // Garbage / non-name values that should never be treated as an individual
-const GARBAGE_NAMES = /^(none|n\/a|na|unknown|tbd|tba|see\s+|various|multiple|undisclosed|0)$/i;
+const GARBAGE_NAMES = /^(none|n\/a|n\.a\.?|na|unknown|tbd|tba|see\s+|various|multiple|undisclosed|not\s+provided|not\s+disclosed|pending|0|-+|\.+|\?+|x+)$/i;
 // Descriptions/sentences masquerading as recipient names
 const GARBAGE_LONG = /^(none\.?\s|no\s|all\s|see\s|there\s|not\s|refer\s)/i;
 
@@ -18,9 +18,10 @@ const GARBAGE_LONG = /^(none\.?\s|no\s|all\s|see\s|there\s|not\s|refer\s)/i;
 const KNOWN_FIRMS =
   /\b(Morgan Stanley|Merrill Lynch|Goldman Sachs|UBS|Raymond James|Wells Fargo|Edward Jones|Charles Schwab|Fidelity|Stifel|Oppenheimer|Baird|Piper Sandler|Jefferies|LPL Financial|Ameriprise|Northwestern Mutual|Cetera|Kestra|Cambridge|Concord|Pershing|RBC|TD Ameritrade|Vanguard|BlackRock|JPMorgan|Citigroup|TIAA|Janney Montgomery|D\.A\. Davidson|Hilltop|B\. Riley|Ladenburg Thalmann|National Securities|Kovack|Brookstone|Centaurus|Prospera|Arkadios|Concorde|Geneos|Crown Capital|Spire|Triad|Newbridge|Harbour|Independent Financial|Kingswood|Osaic|Avantax)\b/i;
 
-// Person name pattern — requires lowercase after initial cap (firms like "GVC Capital" fail)
+// Person name pattern — matches "First Last", "First M. Last", "Jean-Pierre O'Brien Jr."
+// Requires lowercase after initial cap (firms like "GVC Capital" fail this check).
 const PERSON_PATTERN =
-  /^[A-Z][a-z]{1,15}(\s+[A-Z]\.?)?\s+[A-Z][a-z]{1,20}([\s,-]+[A-Z][a-z]{1,20})?$/;
+  /^[A-Z][a-z'-]{1,15}(\s+[A-Z]\.?)?\s+[A-Z][a-z'-]{1,25}(\s+(Jr\.?|Sr\.?|II|III|IV|[A-Z][a-z'-]{1,20}))?$/;
 
 /**
  * Classify whether a recipientName is an individual person or a firm.
@@ -275,15 +276,11 @@ export function mergeStrategyResults(
       if (!existing) {
         merged.set(lead.id, { ...lead, matchedStrategies: 1 });
       } else {
+        // Increment — each strategy run that finds this lead counts
         existing.matchedStrategies += 1;
-        existing.filingCount = Math.max(
-          existing.filingCount,
-          lead.filingCount
-        );
-        existing.totalOfferingAmount = Math.max(
-          existing.totalOfferingAmount,
-          lead.totalOfferingAmount
-        );
+        // Accumulate filing stats across strategies
+        existing.filingCount += lead.filingCount;
+        existing.totalOfferingAmount += lead.totalOfferingAmount;
         existing.statesOfSolicitation = [
           ...new Set([
             ...existing.statesOfSolicitation,
