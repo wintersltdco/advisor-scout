@@ -55,12 +55,12 @@ export function AdvisorCard({ lead, onSave, isSaved }: AdvisorCardProps) {
             )}
           </div>
 
-          {/* Firm */}
-          {lead.firmName && (
+          {/* Firm — hide if empty, "None", or matches fund name (sponsor, not a real BD) */}
+          {lead.firmName && lead.firmName !== "None" && lead.firmName !== lead.fundName && (
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1.5">
               <Building className="h-3 w-3 shrink-0" />
               <span className="truncate">{lead.firmName}</span>
-              {lead.firmCRD && (
+              {lead.firmCRD && lead.firmCRD !== "None" && (
                 <span className="text-[10px] opacity-60">
                   CRD# {lead.firmCRD}
                 </span>
@@ -78,13 +78,17 @@ export function AdvisorCard({ lead, onSave, isSaved }: AdvisorCardProps) {
 
           {/* Badges row */}
           <div className="flex gap-1.5 flex-wrap mt-2">
-            <Badge variant="outline" className={`text-[10px] ${firmTypeColors[lead.firmType]}`}>
-              {lead.firmType === "BD" ? "Broker-Dealer" : lead.firmType === "RIA" ? "RIA" : "Unknown"}
-            </Badge>
+            {lead.firmType !== "unknown" && (
+              <Badge variant="outline" className={`text-[10px] ${firmTypeColors[lead.firmType]}`}>
+                {lead.firmType === "BD" ? "Broker-Dealer" : "RIA"}
+              </Badge>
+            )}
 
-            <Badge variant="outline" className={`text-[10px] ${confidenceColors[lead.dstConfidence]}`}>
-              DST: {lead.dstConfidence}
-            </Badge>
+            {lead.dstConfidence !== "low" && (
+              <Badge variant="outline" className={`text-[10px] ${confidenceColors[lead.dstConfidence]}`}>
+                DST: {lead.dstConfidence}
+              </Badge>
+            )}
 
             {lead.sourceRole === "sales-comp" && (
               <Badge variant="secondary" className="text-[10px]">
@@ -92,7 +96,7 @@ export function AdvisorCard({ lead, onSave, isSaved }: AdvisorCardProps) {
               </Badge>
             )}
 
-            {lead.leadCRD && (
+            {lead.leadCRD && lead.leadCRD !== "None" && (
               <Badge variant="outline" className="text-[10px]">
                 CRD# {lead.leadCRD}
               </Badge>

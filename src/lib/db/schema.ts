@@ -28,6 +28,7 @@ export const savedLeads = pgTable("saved_leads", {
   exemptions: text("exemptions").array().notNull().default([]),
   industryGroup: text("industry_group").notNull().default(""),
   sourceRole: text("source_role").notNull().default("sales-comp"),
+  leadType: text("lead_type").notNull().default("individual"),
   personState: text("person_state").notNull().default(""),
   matchedStrategies: integer("matched_strategies").notNull().default(1),
   filingUrl: text("filing_url").notNull().default(""),

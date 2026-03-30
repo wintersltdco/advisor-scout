@@ -1,5 +1,84 @@
-import type { AdvisorLead, DSTConfidence, FormDOffering } from "./types";
+import type { AdvisorLead, DSTConfidence, FormDOffering, LeadType } from "./types";
 import { DST_KEYWORDS, inferFirmType } from "./constants";
+
+// ── Lead classification: individual person vs firm/entity ──
+
+const CORP_SUFFIXES =
+  /\b(LLC|LP|LLP|Inc\.?|Incorporated|Corp\.?|Corporation|Co\.?|Company|Ltd\.?|Limited|PLC|NA|N\.A\.|S\.?A\.?P\.?I\.?|S\.A\.|S\.?L\.?|GmbH|AG|B\.?V\.?|NV|Pty|SARL|SAS|KG|AB|Oy|A\.?S\.?|de C\.?V\.?)\b/i;
+
+const FIRM_WORDS =
+  /\b(Securities|Capital|Partners|Group|Holdings|Management|Advisors|Advisory|Financial|Investments|Wealth|Asset|Fund|Trust|Bank|Insurance|Brokerage|Services|Associates|International|Global|National|Ventures|Consulting|Solutions|Resources|Strategies|Network|Equity|Credit|Properties|Realty|Real Estate)\b/i;
+
+// Garbage / non-name values that should never be treated as an individual
+const GARBAGE_NAMES = /^(none|n\/a|na|unknown|tbd|tba|see\s+|various|multiple|undisclosed|0)$/i;
+// Descriptions/sentences masquerading as recipient names
+const GARBAGE_LONG = /^(none\.?\s|no\s|all\s|see\s|there\s|not\s|refer\s)/i;
+
+// Well-known wirehouses and large BDs that appear in sales-comp as recipients
+const KNOWN_FIRMS =
+  /\b(Morgan Stanley|Merrill Lynch|Goldman Sachs|UBS|Raymond James|Wells Fargo|Edward Jones|Charles Schwab|Fidelity|Stifel|Oppenheimer|Baird|Piper Sandler|Jefferies|LPL Financial|Ameriprise|Northwestern Mutual|Cetera|Kestra|Cambridge|Concord|Pershing|RBC|TD Ameritrade|Vanguard|BlackRock|JPMorgan|Citigroup|TIAA|Janney Montgomery|D\.A\. Davidson|Hilltop|B\. Riley|Ladenburg Thalmann|National Securities|Kovack|Brookstone|Centaurus|Prospera|Arkadios|Concorde|Geneos|Crown Capital|Spire|Triad|Newbridge|Harbour|Independent Financial|Kingswood|Osaic|Avantax)\b/i;
+
+// Person name pattern — requires lowercase after initial cap (firms like "GVC Capital" fail)
+const PERSON_PATTERN =
+  /^[A-Z][a-z]{1,15}(\s+[A-Z]\.?)?\s+[A-Z][a-z]{1,20}([\s,-]+[A-Z][a-z]{1,20})?$/;
+
+/**
+ * Classify whether a recipientName is an individual person or a firm.
+ * Firms get filtered out by default — the user wants individual reps to prospect.
+ *
+ * Strategy: firm signals are checked first and are aggressive — it's better
+ * to accidentally hide a real person (they can toggle the filter) than to
+ * show 50 firms that clutter the prospecting list.
+ */
+function classifyLeadType(name: string, crd: string, firmName: string): LeadType {
+  const trimmed = name.trim();
+  if (!trimmed) return "firm";
+
+  // ── Garbage values ──
+  if (GARBAGE_NAMES.test(trimmed) || GARBAGE_LONG.test(trimmed)) return "firm";
+  if (trimmed.length > 60) return "firm"; // descriptions, not names
+
+  // ── Strong firm signals ──
+
+  // Corporate suffixes: LLC, Inc, Corp, Incorporated, etc.
+  if (CORP_SUFFIXES.test(trimmed)) return "firm";
+
+  // Known large wirehouses and BDs
+  if (KNOWN_FIRMS.test(trimmed)) return "firm";
+
+  // Contains "&" anywhere (e.g. "&Partners", "Smith & Associates")
+  if (/&/.test(trimmed)) return "firm";
+
+  // If the name matches the fund/issuer name, it's the sponsor not a rep
+  if (firmName && trimmed.toLowerCase() === firmName.toLowerCase()) return "firm";
+
+  // ALL CAPS name longer than 5 chars — only flag as firm if it also has a firm word,
+  // because many SEC filings list real people's names in all caps too.
+  // (Firm words in all-caps are caught by the hasFirmWord check below anyway.)
+
+  // ── Firm word analysis ──
+  const hasFirmWord = FIRM_WORDS.test(trimmed);
+
+  // ANY firm word → firm, no exceptions. Broker-dealers have CRDs too
+  // (e.g., "Commonwealth Financial Network" CRD 8032), so CRD doesn't
+  // override. Real people's last names are never "Capital" or "Financial".
+  if (hasFirmWord) return "firm";
+
+  // ── Individual signals ──
+
+  // Has a CRD number + no firm words → individual
+  if (crd && crd.trim()) return "individual";
+
+  // Looks like a person name with no firm words: "First Last" or "First M. Last"
+  if (PERSON_PATTERN.test(trimmed)) return "individual";
+
+  // Short names (2-4 words) with no firm words and not all-caps are likely people
+  const words = trimmed.split(/\s+/);
+  if (words.length >= 2 && words.length <= 4) return "individual";
+
+  // Default: if no strong signal, treat as firm (safer — hides noise)
+  return "firm";
+}
 
 /**
  * Extract advisor leads from Form D offerings.
@@ -67,13 +146,16 @@ export function extractAdvisors(
     // ── Sales Compensation Recipients (primary) ──
     for (const r of salesCompList) {
       const leadName = (r.recipientName ?? "").trim();
-      if (!leadName) continue;
+      if (!leadName || GARBAGE_NAMES.test(leadName) || GARBAGE_LONG.test(leadName)) continue;
+      // Skip entries longer than 60 chars — they're descriptions, not names
+      if (leadName.length > 60) continue;
 
       const firmName = r.associatedBDName ?? "";
+      const leadCRD = r.recipientCRDNumber ?? "";
       upsertLead(byPerson, {
         ...baseFilingData,
         leadName,
-        leadCRD: r.recipientCRDNumber ?? "",
+        leadCRD,
         firmName,
         firmCRD: r.associatedBDCRDNumber ?? "",
         firmType: firmName ? inferFirmType(firmName) : "unknown",
@@ -81,6 +163,7 @@ export function extractAdvisors(
           .map((s) => s.value || s.state || "")
           .filter(Boolean),
         sourceRole: "sales-comp",
+        leadType: classifyLeadType(leadName, leadCRD, issuer.entityName ?? ""),
         personState:
           r.recipientAddress?.stateOrCountry ?? "",
         matchedStrategies: 1,
@@ -112,6 +195,7 @@ export function extractAdvisors(
         firmType: "unknown",
         statesOfSolicitation: [],
         sourceRole: "related-person",
+        leadType: classifyLeadType(name, "", issuer.entityName ?? ""),
         personState: pAddr.stateOrCountry ?? "",
         matchedStrategies: 1,
       });

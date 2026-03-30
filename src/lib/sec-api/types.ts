@@ -178,6 +178,7 @@ export type FormDOffering = z.infer<typeof FormDOfferingSchema>;
 
 export type DSTConfidence = "high" | "medium" | "low";
 export type SourceRole = "sales-comp" | "related-person";
+export type LeadType = "individual" | "firm";
 export type LeadStatus = "new" | "saved" | "contacted" | "archived";
 
 export interface AdvisorLead {
@@ -201,6 +202,7 @@ export interface AdvisorLead {
   fundCity: string;
   fundAccessionNo: string;
   sourceRole: SourceRole;
+  leadType: LeadType;
   personState: string;
   industryGroup: string;
   exemptions: string[];

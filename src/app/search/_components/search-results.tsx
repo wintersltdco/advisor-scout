@@ -32,9 +32,9 @@ export function SearchResults({
   const displayCount = showAll ? advisors.length : Math.min(50, advisors.length);
   const displayed = advisors.slice(0, displayCount);
 
-  // Sales comp only count
-  const salesCompCount = useMemo(
-    () => result.advisors.filter((a) => a.sourceRole === "sales-comp").length,
+  // Individual reps count (what the user actually wants)
+  const individualCount = useMemo(
+    () => result.advisors.filter((a) => a.leadType === "individual").length,
     [result.advisors]
   );
 
@@ -55,22 +55,22 @@ export function SearchResults({
     ];
     const rows = advisors.map((a) => [
       a.leadName,
-      a.leadCRD,
-      a.firmName,
-      a.firmCRD,
+      a.leadCRD || "",
+      a.firmName || "",
+      a.firmCRD || "",
       a.firmType,
       (a.statesOfSolicitation ?? []).join("; "),
-      a.fundName,
+      a.fundName || "",
       a.filingCount,
       a.totalOfferingAmount,
       a.dstConfidence,
       a.sourceRole,
-      a.filedAt,
+      a.filedAt || "",
     ]);
+    // Escape quotes inside values for proper CSV
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const csv =
-      [headers.join(","), ...rows.map((r) => r.map((v) => `"${v}"`).join(","))].join(
-        "\n"
-      );
+      [headers.join(","), ...rows.map((r) => r.map(esc).join(","))].join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -88,9 +88,9 @@ export function SearchResults({
           <span className="flex items-center gap-1">
             <Users className="h-3.5 w-3.5" />
             <strong className="text-foreground">{result.advisors.length}</strong>{" "}
-            advisors
-            {salesCompCount !== result.advisors.length && (
-              <span>({salesCompCount} sales comp)</span>
+            total
+            {individualCount !== result.advisors.length && (
+              <span>({individualCount} individual reps)</span>
             )}
           </span>
           <span className="flex items-center gap-1">

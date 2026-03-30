@@ -69,10 +69,11 @@ export async function fanOutSearch(
 ): Promise<SearchResult> {
   const limit = params.limit ?? 500;
 
-  // If multiple states provided (region search), expand into per-state queries
+  // If multiple states provided (region search), limit to 3 states to control API costs.
+  // Each state gets its own fan-out queries (typically 2), so 3 states = ~6 queries max.
   if (params.states && params.states.length > 1) {
     const allQueries: Array<{ query: string; strategyLabel: string }> = [];
-    for (const st of params.states.slice(0, 5)) {
+    for (const st of params.states.slice(0, 3)) {
       const stateParams = { ...params, state: st, states: undefined };
       allQueries.push(...buildFanOutQueries(stateParams));
     }
