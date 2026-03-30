@@ -14,6 +14,8 @@ export function buildFormDQuery(
   switch (strategy) {
     case "dst":
       return buildDSTQuery(params);
+    case "regD":
+      return buildRegDQuery(params);
     case "firm":
       return buildFirmQuery(params);
     case "custom":
@@ -132,6 +134,73 @@ function buildCustomQuery(params: SearchParams): {
   return { query: luceneAnd(parts), strategyLabel: "Custom keyword" };
 }
 
+// ── Strategy E: Reg D Private Placement Search ──
+// Searches by exemption type (506b/506c) and industry group.
+// Finds private real estate credit, development, private equity, etc.
+function buildRegDQuery(params: SearchParams): {
+  query: string;
+  strategyLabel: string;
+} {
+  const parts: string[] = [];
+
+  // Exemption type filter
+  const exemption = params.exemption;
+  if (exemption) {
+    parts.push(
+      `offeringData.federalExemptionsExclusions.item:"${exemption}"`
+    );
+  } else {
+    // Default to both 506(b) and 506(c)
+    parts.push(
+      `offeringData.federalExemptionsExclusions.item:("06b" OR "06c")`
+    );
+  }
+
+  // Industry group filter
+  if (params.industryGroup) {
+    parts.push(
+      `offeringData.industryGroup.industryGroupType:"${escapeQuotes(params.industryGroup)}"`
+    );
+  }
+
+  // Keywords in entity name (e.g., "credit", "development")
+  if (params.keywords?.length) {
+    const nameKeywords = params.keywords
+      .map((k) => `"${escapeQuotes(k)}"`)
+      .join(" OR ");
+    parts.push(`primaryIssuer.entityName:(${nameKeywords})`);
+  }
+
+  // Geographic filter
+  if (params.state) {
+    parts.push(
+      `primaryIssuer.issuerAddress.stateOrCountry:"${escapeQuotes(params.state)}"`
+    );
+  }
+
+  // Date range
+  const dateClause = luceneDateRange("filedAt", params.dateFrom, params.dateTo);
+  if (dateClause) parts.push(dateClause);
+
+  // Default to last 6 months if no date or geo filter
+  if (!params.state && !params.dateFrom) {
+    const sixMonthsAgo = new Date(Date.now() - 180 * 86400000)
+      .toISOString()
+      .slice(0, 10);
+    parts.push(luceneDateRange("filedAt", sixMonthsAgo));
+  }
+
+  // Build label
+  const labelParts: string[] = [];
+  if (exemption === "06b") labelParts.push("506(b)");
+  else if (exemption === "06c") labelParts.push("506(c)");
+  else labelParts.push("Reg D");
+  if (params.industryGroup) labelParts.push(params.industryGroup);
+  if (params.keywords?.length) labelParts.push(params.keywords.join(", "));
+
+  return { query: luceneAnd(parts), strategyLabel: labelParts.join(" — ") };
+}
+
 // ── Strategy D: Firm/BD Search ──
 // Finds all reps at a specific broker-dealer or advisory firm.
 function buildFirmQuery(params: SearchParams): {
@@ -193,6 +262,23 @@ export function buildFanOutQueries(params: SearchParams): Array<{
   if (params.strategy === "advisors" && params.state) {
     queries.push(
       buildDSTQuery({ ...params, strategy: "dst", keywords: ["DST", "1031"] })
+    );
+  }
+
+  // If Reg D strategy, also run a broad geographic query to pick up more reps
+  if (params.strategy === "regD" && params.state) {
+    queries.push(buildAdvisorsQuery({ ...params, strategy: "advisors" }));
+  }
+
+  // If DST or advisors strategy, also run Reg D real estate to catch private credit/development
+  if ((params.strategy === "dst" || params.strategy === "advisors") && params.state) {
+    queries.push(
+      buildRegDQuery({
+        ...params,
+        strategy: "regD",
+        industryGroup: "Real Estate",
+        keywords: undefined,
+      })
     );
   }
 

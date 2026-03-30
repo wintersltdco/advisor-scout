@@ -13,7 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { US_STATES } from "@/lib/sec-api/constants";
 import type { SearchParams, SearchStrategy } from "@/lib/sec-api/types";
-import { Search, Sparkles, Building, MapPin, Target } from "lucide-react";
+import { Search, Sparkles, Building, MapPin, Target, Shield } from "lucide-react";
 
 interface SearchFormProps {
   onSearch: (params: SearchParams | { naturalQuery: string }) => void;
@@ -37,6 +37,12 @@ const STRATEGIES: {
     label: "DST / 1031",
     description: "Delaware Statutory Trust offerings",
     icon: <Target className="h-3.5 w-3.5" />,
+  },
+  {
+    key: "regD",
+    label: "Reg D / 506",
+    description: "Private placements, credit, development",
+    icon: <Shield className="h-3.5 w-3.5" />,
   },
   {
     key: "advisors",
@@ -90,9 +96,9 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
       dateFrom: getDateFrom(),
     };
 
-    if (state) params.state = state;
+    if (state && state !== "all") params.state = state;
     if (mode === "firm" && firmName.trim()) params.firmName = firmName.trim();
-    if ((mode === "dst" || mode === "custom") && query.trim()) {
+    if ((mode === "dst" || mode === "custom" || mode === "regD") && query.trim()) {
       params.keywords = query.trim().split(/[,;\s]+/).filter(Boolean);
     }
 
@@ -100,8 +106,9 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
   };
 
   const placeholders: Record<string, string> = {
-    smart: 'Try: "DST advisors in Colorado" or "reps selling 1031s in the southwest"',
+    smart: 'Try: "506b real estate credit funds in Colorado" or "private placement reps in Texas"',
     dst: "Additional keywords (optional)...",
+    regD: "Keywords: credit, development, bridge, equity (optional)...",
     advisors: "Additional keywords (optional)...",
     firm: "Enter firm name...",
     custom: "Enter search keywords...",

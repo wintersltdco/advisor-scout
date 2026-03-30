@@ -207,7 +207,7 @@ export interface AdvisorLead {
   matchedStrategies: number; // how many fan-out strategies matched this lead
 }
 
-export type SearchStrategy = "dst" | "advisors" | "custom" | "firm";
+export type SearchStrategy = "dst" | "advisors" | "custom" | "firm" | "regD";
 
 export interface SearchParams {
   keywords?: string[];
@@ -218,6 +218,8 @@ export interface SearchParams {
   dateFrom?: string;
   dateTo?: string;
   strategy?: SearchStrategy;
+  industryGroup?: string;
+  exemption?: "06b" | "06c";
   repsFocus?: boolean;
   radiusMiles?: number;
   centerCity?: string;
@@ -233,7 +235,9 @@ export const SearchParamsSchema = z.object({
   firmName: z.string().optional(),
   dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  strategy: z.enum(["dst", "advisors", "custom", "firm"]).optional(),
+  strategy: z.enum(["dst", "advisors", "custom", "firm", "regD"]).optional(),
+  industryGroup: z.string().optional(),
+  exemption: z.enum(["06b", "06c"]).optional(),
   repsFocus: z.boolean().optional(),
   radiusMiles: z.number().min(1).max(500).optional(),
   centerCity: z.string().optional(),

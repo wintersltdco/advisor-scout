@@ -5,11 +5,13 @@ import { US_STATES, STATE_LOOKUP, REGIONS, SYNONYMS } from "../sec-api/constants
 import type { SearchParams, SearchStrategy } from "../sec-api/types";
 
 const InterpretedQuerySchema = z.object({
-  strategy: z.enum(["dst", "advisors", "custom", "firm"]),
+  strategy: z.enum(["dst", "advisors", "custom", "firm", "regD"]),
   keywords: z.array(z.string()).optional(),
   states: z.array(z.string()).optional(),
   city: z.string().optional(),
   firmName: z.string().optional(),
+  industryGroup: z.string().optional(),
+  exemption: z.enum(["06b", "06c"]).optional(),
   dateFrom: z.string().optional(),
   dateTo: z.string().optional(),
   repsFocus: z.boolean().optional(),
@@ -25,9 +27,12 @@ Your job: convert vague natural language queries into structured search paramete
 
 STRATEGIES:
 - "dst" — user wants DST/1031/alternative investment advisors
+- "regD" — user wants advisors selling 506(b)/506(c) private placements (private real estate credit, development, private equity, private credit, etc.)
 - "advisors" — user wants any advisors in a specific geography
 - "firm" — user wants advisors at a specific firm/broker-dealer
 - "custom" — user wants to search by specific keywords
+
+INDUSTRY GROUPS (for regD strategy): "Real Estate", "Banking and Financial Services", "Pooled Investment Fund", "Other", "Commercial", "Construction", "Energy", "Technology"
 
 REGIONS (expand these to state codes):
 ${Object.entries(REGIONS).map(([name, states]) => `- "${name}" → ${JSON.stringify(states)}`).join("\n")}
@@ -46,6 +51,8 @@ Return a JSON object with these fields:
 - states: array of 2-letter state codes (expand regions to individual states)
 - city: city name if specified
 - firmName: firm/BD name if searching for a specific firm
+- industryGroup: one of the industry groups listed above (for regD strategy)
+- exemption: "06b" for 506(b) or "06c" for 506(c) — only if user specifies one
 - dateFrom: YYYY-MM-DD format if date range specified
 - dateTo: YYYY-MM-DD format if date range specified
 - repsFocus: true if user specifically mentions reps/representatives/brokers
@@ -141,6 +148,8 @@ function interpretedToSearchParams(q: InterpretedQuery): SearchParams {
   }
   if (q.city) params.city = q.city;
   if (q.firmName) params.firmName = q.firmName;
+  if (q.industryGroup) params.industryGroup = q.industryGroup;
+  if (q.exemption) params.exemption = q.exemption;
   if (q.dateFrom) params.dateFrom = q.dateFrom;
   if (q.dateTo) params.dateTo = q.dateTo;
   if (q.repsFocus) params.repsFocus = q.repsFocus;
@@ -188,6 +197,23 @@ function fallbackParse(raw: string): SearchParams {
   if (/dst|1031|delaware statutory|statutory trust/i.test(lower)) {
     params.strategy = "dst";
     params.keywords = ["DST", "1031", "Delaware Statutory Trust"];
+  } else if (/506\s*\(?b\)?|506b|private\s+placement|private\s+credit|private\s+equity|private\s+real\s+estate|reg\s*d|development\s+fund|credit\s+fund|bridge\s+(loan|fund)|mezzanine/i.test(lower)) {
+    params.strategy = "regD";
+    // Detect specific exemption
+    if (/506\s*\(?b\)?|506b/i.test(lower)) params.exemption = "06b";
+    else if (/506\s*\(?c\)?|506c/i.test(lower)) params.exemption = "06c";
+    // Detect industry
+    if (/real\s*estate|development|credit\s*fund|bridge|construction/i.test(lower)) {
+      params.industryGroup = "Real Estate";
+    }
+    // Extract keywords for entity name search
+    const regDKeywords: string[] = [];
+    if (/credit/i.test(lower)) regDKeywords.push("credit");
+    if (/development/i.test(lower)) regDKeywords.push("development");
+    if (/bridge/i.test(lower)) regDKeywords.push("bridge");
+    if (/mezzanine/i.test(lower)) regDKeywords.push("mezzanine");
+    if (/equity/i.test(lower)) regDKeywords.push("equity");
+    if (regDKeywords.length) params.keywords = regDKeywords;
   } else if (/firm|bd|broker.?dealer|company/i.test(lower)) {
     params.strategy = "firm";
   }
