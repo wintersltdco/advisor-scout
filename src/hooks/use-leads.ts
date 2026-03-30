@@ -112,7 +112,10 @@ export function useLeads() {
     isLoading: query.isLoading,
     savedIds,
     save: saveMutation.mutate,
+    isSaving: saveMutation.isPending,
     update: updateMutation.mutate,
+    isUpdating: updateMutation.isPending,
     remove: deleteMutation.mutate,
+    isDeleting: deleteMutation.isPending,
   };
 }

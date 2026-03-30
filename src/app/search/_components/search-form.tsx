@@ -139,7 +139,7 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
       </div>
 
       {/* Search input row */}
-      <div className="flex gap-2">
+      <div className="flex gap-2 flex-wrap sm:flex-nowrap">
         <div className="relative flex-1">
           <Input
             value={mode === "firm" ? firmName : query}
@@ -164,7 +164,7 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
 
         {mode !== "smart" && (
           <Select value={state} onValueChange={(v) => setState(v ?? "")}>
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger className="w-full sm:w-[140px]">
               <SelectValue placeholder="All States" />
             </SelectTrigger>
             <SelectContent>
@@ -180,7 +180,7 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
 
         {mode !== "smart" && (
           <Select value={dateRange} onValueChange={(v) => setDateRange(v ?? "6m")}>
-            <SelectTrigger className="w-[130px]">
+            <SelectTrigger className="w-full sm:w-[130px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

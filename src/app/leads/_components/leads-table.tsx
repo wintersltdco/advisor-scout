@@ -97,6 +97,7 @@ export function LeadsTable({ leads, onUpdateStatus, onDelete }: LeadsTableProps)
   );
 
   return (
+    <div className="overflow-x-auto">
     <Table>
       <TableHeader>
         <TableRow>
@@ -173,7 +174,11 @@ export function LeadsTable({ leads, onUpdateStatus, onDelete }: LeadsTableProps)
                   variant="ghost"
                   size="sm"
                   className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive"
-                  onClick={() => onDelete(lead.id)}
+                  onClick={() => {
+                    if (confirm(`Remove ${lead.leadName} from saved leads?`)) {
+                      onDelete(lead.id);
+                    }
+                  }}
                   aria-label={`Delete ${lead.leadName}`}
                 >
                   <Trash2 className="h-3 w-3" />
@@ -184,5 +189,6 @@ export function LeadsTable({ leads, onUpdateStatus, onDelete }: LeadsTableProps)
         ))}
       </TableBody>
     </Table>
+    </div>
   );
 }

@@ -145,6 +145,13 @@ export function SearchResults({
         </div>
       )}
 
+      {/* No results message */}
+      {advisors.length === 0 && (
+        <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">
+          No individual reps found matching your filters. Try clearing filters or broadening your search.
+        </div>
+      )}
+
       {/* Advisor cards */}
       <div className="space-y-2">
         {displayed.map((lead) => (
