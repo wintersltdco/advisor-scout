@@ -14,6 +14,12 @@ const sixMonthsAgo = () => {
   return d.toISOString().slice(0, 10);
 };
 
+const oneYearAgo = () => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 1);
+  return d.toISOString().slice(0, 10);
+};
+
 const thisYear = () => `${new Date().getFullYear()}-01-01`;
 
 export const SEARCH_PRESETS: SearchPreset[] = [
@@ -24,8 +30,9 @@ export const SEARCH_PRESETS: SearchPreset[] = [
     params: {
       strategy: "dst",
       keywords: ["DST", "1031", "Delaware Statutory Trust"],
-      dateFrom: sixMonthsAgo(),
-      limit: 500,
+      dateFrom: oneYearAgo(),
+      limit: 1000,
+      repsFocus: true,
     },
     icon: "globe",
   },
@@ -36,8 +43,9 @@ export const SEARCH_PRESETS: SearchPreset[] = [
     params: {
       strategy: "advisors",
       state: "CO",
-      dateFrom: thisYear(),
-      limit: 300,
+      dateFrom: sixMonthsAgo(),
+      limit: 500,
+      repsFocus: true,
     },
     icon: "mountain",
   },
@@ -48,8 +56,9 @@ export const SEARCH_PRESETS: SearchPreset[] = [
     params: {
       strategy: "advisors",
       state: "TX",
-      dateFrom: thisYear(),
-      limit: 300,
+      dateFrom: sixMonthsAgo(),
+      limit: 500,
+      repsFocus: true,
     },
     icon: "map-pin",
   },
@@ -60,8 +69,9 @@ export const SEARCH_PRESETS: SearchPreset[] = [
     params: {
       strategy: "regD",
       industryGroup: "Real Estate",
-      dateFrom: sixMonthsAgo(),
-      limit: 300,
+      dateFrom: oneYearAgo(),
+      limit: 1000,
+      repsFocus: true,
     },
     icon: "building",
   },
@@ -72,7 +82,7 @@ export const SEARCH_PRESETS: SearchPreset[] = [
     params: {
       strategy: "advisors",
       dateFrom: thisYear(),
-      limit: 1000,
+      limit: 2000,
       repsFocus: true,
     },
     icon: "trending-up",
@@ -84,8 +94,9 @@ export const SEARCH_PRESETS: SearchPreset[] = [
     params: {
       strategy: "regD",
       exemption: "06c",
-      dateFrom: sixMonthsAgo(),
-      limit: 300,
+      dateFrom: oneYearAgo(),
+      limit: 1000,
+      repsFocus: true,
     },
     icon: "shield-check",
   },

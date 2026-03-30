@@ -8,11 +8,12 @@ import type { AdvisorLead, SearchParams, SearchResult } from "./types";
  * Core fan-out runner: takes pre-built queries, executes in parallel,
  * merges and deduplicates results.
  */
-const MAX_TOTAL_PAGES = 30; // Hard cap: ~30 API calls per search max
+const MAX_TOTAL_PAGES = 60; // Hard cap: ~60 API calls per search max
 
 async function runFanOut(
   queries: Array<{ query: string; strategyLabel: string }>,
-  limit: number
+  limit: number,
+  options?: { repsFocus?: boolean }
 ): Promise<SearchResult> {
   // Distribute the page budget evenly across queries
   const perQueryPages = Math.max(2, Math.floor(MAX_TOTAL_PAGES / queries.length));
@@ -24,7 +25,7 @@ async function runFanOut(
         query,
         perQueryLimit
       );
-      const advisors = extractAdvisors(offerings, strategyLabel);
+      const advisors = extractAdvisors(offerings, strategyLabel, options);
       return { advisors, total, pagesQueried, query, strategyLabel };
     })
   );
@@ -82,6 +83,7 @@ export async function fanOutSearch(
   params: SearchParams
 ): Promise<SearchResult> {
   const limit = params.limit ?? 500;
+  const opts = { repsFocus: params.repsFocus ?? true }; // Default: focus on sales-comp reps
 
   // If multiple states provided (region search), limit to 3 states to control API costs.
   // Each state gets its own fan-out queries (typically 2), so 3 states = ~6 queries max.
@@ -91,8 +93,8 @@ export async function fanOutSearch(
       const stateParams = { ...params, state: st, states: undefined };
       allQueries.push(...buildFanOutQueries(stateParams));
     }
-    return runFanOut(allQueries, limit);
+    return runFanOut(allQueries, limit, opts);
   }
 
-  return runFanOut(buildFanOutQueries(params), limit);
+  return runFanOut(buildFanOutQueries(params), limit, opts);
 }

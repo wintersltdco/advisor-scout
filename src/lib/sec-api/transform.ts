@@ -93,7 +93,8 @@ function classifyLeadType(name: string, crd: string, firmName: string): LeadType
  */
 export function extractAdvisors(
   offerings: FormDOffering[],
-  strategyLabel?: string
+  strategyLabel?: string,
+  options?: { repsFocus?: boolean }
 ): AdvisorLead[] {
   const byPerson = new Map<string, AdvisorLead>();
 
@@ -171,8 +172,8 @@ export function extractAdvisors(
       });
     }
 
-    // ── Related Persons (secondary) ──
-    for (const p of relatedPeople) {
+    // ── Related Persons (secondary — skip when repsFocus is true) ──
+    if (!options?.repsFocus) for (const p of relatedPeople) {
       // Fix: relatedPersonName is an object {firstName, middleName, lastName}
       const rn = p.relatedPersonName;
       let name = "";
@@ -205,6 +206,9 @@ export function extractAdvisors(
 
   return [...byPerson.values()].sort(
     (a, b) =>
+      // Sales-comp individuals first, then related persons, then firms
+      (a.sourceRole === "sales-comp" ? 0 : 1) - (b.sourceRole === "sales-comp" ? 0 : 1) ||
+      (a.leadType === "individual" ? 0 : 1) - (b.leadType === "individual" ? 0 : 1) ||
       b.filingCount - a.filingCount ||
       b.totalOfferingAmount - a.totalOfferingAmount
   );
