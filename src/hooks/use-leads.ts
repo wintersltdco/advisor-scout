@@ -1,28 +1,85 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { AdvisorLead, LeadStatus } from "@/lib/sec-api/types";
+import type { AdvisorLead } from "@/lib/sec-api/types";
 import {
-  getAllLeads,
-  saveLead,
-  updateLead,
-  deleteLead,
+  getAllLeads as getAllLeadsLocal,
+  saveLead as saveLeadLocal,
+  updateLead as updateLeadLocal,
+  deleteLead as deleteLeadLocal,
   type SavedLead,
 } from "@/lib/leads/storage";
 
 const LEADS_KEY = ["saved-leads"];
+
+// ── API-first helpers (fall back to localStorage on 503) ──
+
+async function fetchLeads(): Promise<SavedLead[]> {
+  try {
+    const res = await fetch("/api/leads");
+    if (res.ok) return res.json();
+  } catch {
+    /* network error — fall through */
+  }
+  return getAllLeadsLocal();
+}
+
+async function apiSaveLead(advisor: AdvisorLead): Promise<SavedLead> {
+  try {
+    const res = await fetch("/api/leads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(advisor),
+    });
+    if (res.ok) return res.json();
+  } catch {
+    /* fall through */
+  }
+  return saveLeadLocal(advisor);
+}
+
+async function apiUpdateLead(
+  id: string,
+  updates: Partial<Pick<SavedLead, "status" | "notes">>
+): Promise<SavedLead | null> {
+  try {
+    const res = await fetch(`/api/leads/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    });
+    if (res.ok) return res.json();
+  } catch {
+    /* fall through */
+  }
+  return updateLeadLocal(id, updates);
+}
+
+async function apiDeleteLead(id: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/leads/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) return true;
+  } catch {
+    /* fall through */
+  }
+  return deleteLeadLocal(id);
+}
+
+// ── Hook ──
 
 export function useLeads() {
   const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: LEADS_KEY,
-    queryFn: getAllLeads,
-    staleTime: Infinity, // localStorage doesn't change externally
+    queryFn: fetchLeads,
+    staleTime: 30_000, // refetch after 30s to pick up cross-tab changes via DB
   });
 
   const saveMutation = useMutation({
-    mutationFn: (advisor: AdvisorLead) => Promise.resolve(saveLead(advisor)),
+    mutationFn: (advisor: AdvisorLead) => apiSaveLead(advisor),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: LEADS_KEY }),
   });
 
@@ -33,12 +90,12 @@ export function useLeads() {
     }: {
       id: string;
       updates: Partial<Pick<SavedLead, "status" | "notes">>;
-    }) => Promise.resolve(updateLead(id, updates)),
+    }) => apiUpdateLead(id, updates),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: LEADS_KEY }),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => Promise.resolve(deleteLead(id)),
+    mutationFn: (id: string) => apiDeleteLead(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: LEADS_KEY }),
   });
 
