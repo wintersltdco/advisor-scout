@@ -78,9 +78,13 @@ export function useLeads() {
     staleTime: 30_000, // refetch after 30s to pick up cross-tab changes via DB
   });
 
+  const onError = (err: Error) => console.error("[leads]", err.message);
+  const onSuccess = () => queryClient.invalidateQueries({ queryKey: LEADS_KEY });
+
   const saveMutation = useMutation({
     mutationFn: (advisor: AdvisorLead) => apiSaveLead(advisor),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: LEADS_KEY }),
+    onSuccess,
+    onError,
   });
 
   const updateMutation = useMutation({
@@ -91,12 +95,14 @@ export function useLeads() {
       id: string;
       updates: Partial<Pick<SavedLead, "status" | "notes">>;
     }) => apiUpdateLead(id, updates),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: LEADS_KEY }),
+    onSuccess,
+    onError,
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiDeleteLead(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: LEADS_KEY }),
+    onSuccess,
+    onError,
   });
 
   const savedIds = new Set((query.data ?? []).map((l) => l.id));

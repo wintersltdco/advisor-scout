@@ -23,7 +23,12 @@ function readLeads(): SavedLead[] {
 
 function writeLeads(leads: SavedLead[]): void {
   if (typeof window === "undefined") return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(leads));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(leads));
+  } catch {
+    // Quota exceeded or private browsing — silently degrade
+    console.warn("localStorage write failed (quota exceeded?)");
+  }
 }
 
 export function getAllLeads(): SavedLead[] {

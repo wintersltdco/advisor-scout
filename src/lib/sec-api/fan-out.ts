@@ -43,6 +43,16 @@ async function runFanOut(
     }
   }
 
+  // If all strategies failed, throw so the user sees an error
+  if (strategyResults.length === 0 && settled.length > 0) {
+    const firstError = settled.find((r) => r.status === "rejected");
+    throw new Error(
+      firstError?.status === "rejected"
+        ? firstError.reason?.message || "All search strategies failed"
+        : "All search strategies failed"
+    );
+  }
+
   const advisors = mergeStrategyResults(strategyResults);
 
   return {
