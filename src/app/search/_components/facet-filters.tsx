@@ -24,7 +24,7 @@ type Filters = {
 const initial: Filters = {
   firmType: null,
   dstConfidence: null,
-  sourceRole: null,
+  sourceRole: "sales-comp", // Default to selling reps only (not sponsor principals)
   industryGroup: null,
   exemption: null,
   firmName: null,
@@ -33,6 +33,17 @@ const initial: Filters = {
 
 export function FacetFilters({ advisors, onFilter }: FacetFiltersProps) {
   const [filters, setFilters] = useState<Filters>(initial);
+  const [didAutoFilter, setDidAutoFilter] = useState(false);
+
+  // Auto-apply sales-comp filter on first render with data
+  if (!didAutoFilter && advisors.length > 0) {
+    setDidAutoFilter(true);
+    const salesComp = advisors.filter((a) => a.sourceRole === "sales-comp");
+    if (salesComp.length > 0 && salesComp.length < advisors.length) {
+      // Use queueMicrotask to avoid setState during render
+      queueMicrotask(() => onFilter(salesComp));
+    }
+  }
 
   // Compute facets from unfiltered data
   const facets = useMemo(() => {
