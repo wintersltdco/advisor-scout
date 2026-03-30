@@ -46,16 +46,22 @@ export function FacetFilters({ advisors, onFilter }: FacetFiltersProps) {
     const indivSalesComp = advisors.filter(
       (a) => a.leadType === "individual" && a.sourceRole === "sales-comp"
     );
-    const allIndividuals = advisors.filter((a) => a.leadType === "individual");
 
-    if (indivSalesComp.length >= 5) {
+    // Always default to individual sales-comp reps — these are the actual
+    // prospectable advisors. Related persons (fund principals, directors)
+    // are noise for the user's use case.
+    if (indivSalesComp.length > 0) {
       const f: Filters = { ...initial, leadType: "individual", sourceRole: "sales-comp" };
       setFilters(f);
       onFilter(indivSalesComp);
-    } else if (allIndividuals.length > 0 && allIndividuals.length < advisors.length) {
-      const f: Filters = { ...initial, leadType: "individual", sourceRole: null };
-      setFilters(f);
-      onFilter(allIndividuals);
+    } else {
+      // No sales-comp individuals at all — show all individuals as fallback
+      const allIndividuals = advisors.filter((a) => a.leadType === "individual");
+      if (allIndividuals.length > 0 && allIndividuals.length < advisors.length) {
+        const f: Filters = { ...initial, leadType: "individual", sourceRole: null };
+        setFilters(f);
+        onFilter(allIndividuals);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [advisors]);
