@@ -20,53 +20,38 @@ interface SearchFormProps {
   isLoading: boolean;
 }
 
-const PRODUCT_TYPES = [
-  { value: "all", label: "All Products" },
-  { value: "dst", label: "DST / 1031 Exchange" },
-  { value: "real-estate", label: "Real Estate" },
-  { value: "private-credit", label: "Private Credit" },
-  { value: "private-equity", label: "Private Equity" },
-  { value: "pooled-fund", label: "Pooled Investment Fund" },
-  { value: "other", label: "Other / Custom" },
-];
-
-const FUND_TYPES = [
-  { value: "all", label: "All Fund Types" },
-  { value: "06b", label: "506(b)" },
-  { value: "06c", label: "506(c)" },
-];
+function getDateFrom(label: string): string | undefined {
+  const now = new Date();
+  switch (label) {
+    case "Past Month": return new Date(now.getTime() - 30 * 86400000).toISOString().slice(0, 10);
+    case "Past 3 Months": return new Date(now.getTime() - 90 * 86400000).toISOString().slice(0, 10);
+    case "Past 6 Months": return new Date(now.getTime() - 180 * 86400000).toISOString().slice(0, 10);
+    case "Past Year": {
+      const d = new Date(now);
+      d.setFullYear(d.getFullYear() - 1);
+      return d.toISOString().slice(0, 10);
+    }
+    case "Year to Date": return `${now.getFullYear()}-01-01`;
+    case "All Time": return undefined;
+    default: return new Date(now.getTime() - 365 * 86400000).toISOString().slice(0, 10);
+  }
+}
 
 export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
   const [tab, setTab] = useState<"smart" | "structured">("structured");
 
-  // Smart search state
+  // Smart search
   const [query, setQuery] = useState("");
+  const [smartDate, setSmartDate] = useState("Past Year");
 
-  // Structured search state
-  const [searchFor, setSearchFor] = useState("reps"); // reps | firms
-  const [productType, setProductType] = useState("all");
-  const [fundType, setFundType] = useState("all");
-  const [state, setState] = useState("");
-  const [dateRange, setDateRange] = useState("1y");
+  // Structured search
+  const [searchFor, setSearchFor] = useState("Reps / Advisors");
+  const [productType, setProductType] = useState("All Products");
+  const [fundType, setFundType] = useState("All Fund Types");
+  const [stateCode, setStateCode] = useState("All States");
+  const [dateRange, setDateRange] = useState("Past Year");
   const [keywords, setKeywords] = useState("");
   const [firmName, setFirmName] = useState("");
-
-  const getDateFrom = () => {
-    const now = new Date();
-    switch (dateRange) {
-      case "1m": return new Date(now.getTime() - 30 * 86400000).toISOString().slice(0, 10);
-      case "3m": return new Date(now.getTime() - 90 * 86400000).toISOString().slice(0, 10);
-      case "6m": return new Date(now.getTime() - 180 * 86400000).toISOString().slice(0, 10);
-      case "1y": {
-        const d = new Date(now);
-        d.setFullYear(d.getFullYear() - 1);
-        return d.toISOString().slice(0, 10);
-      }
-      case "ytd": return `${now.getFullYear()}-01-01`;
-      case "all": return undefined;
-      default: return new Date(now.getTime() - 180 * 86400000).toISOString().slice(0, 10);
-    }
-  };
 
   const handleSmartSubmit = () => {
     if (!query.trim()) return;
@@ -75,56 +60,55 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
 
   const handleStructuredSubmit = () => {
     const params: SearchParams = {
-      dateFrom: getDateFrom(),
-      repsFocus: searchFor === "reps",
+      dateFrom: getDateFrom(dateRange),
+      repsFocus: searchFor === "Reps / Advisors",
       limit: 1000,
     };
 
-    // State filter
-    if (state && state !== "all") params.state = state;
+    if (stateCode !== "All States") params.state = stateCode;
 
-    // Fund type / exemption
-    if (fundType !== "all") params.exemption = fundType as "06b" | "06c";
+    // Fund type
+    if (fundType === "506(b)") params.exemption = "06b";
+    if (fundType === "506(c)") params.exemption = "06c";
 
     // Product type → strategy + keywords/industryGroup
     switch (productType) {
-      case "dst":
+      case "DST / 1031 Exchange":
         params.strategy = "dst";
         params.keywords = ["DST", "1031", "Delaware Statutory Trust"];
         break;
-      case "real-estate":
+      case "Real Estate":
         params.strategy = "regD";
         params.industryGroup = "Real Estate";
         break;
-      case "private-credit":
+      case "Private Credit":
         params.strategy = "regD";
         params.keywords = ["credit", "lending", "debt", "bridge", "mezzanine"];
         break;
-      case "private-equity":
+      case "Private Equity":
         params.strategy = "regD";
         params.keywords = ["equity", "buyout", "growth", "venture"];
         params.industryGroup = "Pooled Investment Fund";
         break;
-      case "pooled-fund":
+      case "Pooled Investment Fund":
         params.strategy = "regD";
         params.industryGroup = "Pooled Investment Fund";
         break;
-      case "other":
+      case "Other / Custom":
         params.strategy = "custom";
-        if (!keywords.trim() && !firmName.trim()) return; // need at least one filter
+        if (!keywords.trim() && !firmName.trim()) return;
         break;
-      default: // "all"
+      default: // "All Products"
         params.strategy = "advisors";
         break;
     }
 
-    // Firm name search overrides strategy
-    if (searchFor === "firms" && firmName.trim()) {
+    // Firm search
+    if (searchFor === "Firms / BDs" && firmName.trim()) {
       params.strategy = "firm";
       params.firmName = firmName.trim();
       params.repsFocus = false;
     } else if (firmName.trim()) {
-      // Searching for reps at a specific firm
       params.strategy = "firm";
       params.firmName = firmName.trim();
     }
@@ -139,6 +123,7 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
   };
 
   const handleSubmit = tab === "smart" ? handleSmartSubmit : handleStructuredSubmit;
+  const isFirmMode = searchFor === "Firms / BDs";
 
   return (
     <div className="space-y-4">
@@ -176,7 +161,7 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-              placeholder='Try: "reps selling 506b real estate in Colorado" or "DST advisors in Texas"'
+              placeholder='Try: "reps selling 506b real estate in Colorado"'
               className="pr-10 border-primary/30"
             />
             <Badge
@@ -187,17 +172,17 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
             </Badge>
           </div>
 
-          <Select value={dateRange} onValueChange={(v) => setDateRange(v ?? "1y")}>
-            <SelectTrigger className="w-full sm:w-[130px]">
+          <Select value={smartDate} onValueChange={(v) => setSmartDate(v ?? "Past Year")}>
+            <SelectTrigger className="w-full sm:w-[140px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="1m">Past Month</SelectItem>
-              <SelectItem value="3m">Past 3 Months</SelectItem>
-              <SelectItem value="6m">Past 6 Months</SelectItem>
-              <SelectItem value="ytd">Year to Date</SelectItem>
-              <SelectItem value="1y">Past Year</SelectItem>
-              <SelectItem value="all">All Time</SelectItem>
+              <SelectItem value="Past Month">Past Month</SelectItem>
+              <SelectItem value="Past 3 Months">Past 3 Months</SelectItem>
+              <SelectItem value="Past 6 Months">Past 6 Months</SelectItem>
+              <SelectItem value="Year to Date">Year to Date</SelectItem>
+              <SelectItem value="Past Year">Past Year</SelectItem>
+              <SelectItem value="All Time">All Time</SelectItem>
             </SelectContent>
           </Select>
 
@@ -220,38 +205,34 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
         <div className="space-y-3">
           {/* Row 1: Search For + Product Type + Fund Type */}
           <div className="flex gap-2 flex-wrap sm:flex-nowrap">
-            <Select value={searchFor} onValueChange={(v) => setSearchFor(v ?? "reps")}>
-              <SelectTrigger className="w-full sm:w-[160px]">
-                <SelectValue placeholder="Search for..." />
+            <Select value={searchFor} onValueChange={(v) => setSearchFor(v ?? "Reps / Advisors")}>
+              <SelectTrigger className="w-full sm:w-[170px]">
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="reps">Reps / Advisors</SelectItem>
-                <SelectItem value="firms">Firms / BDs</SelectItem>
+                <SelectItem value="Reps / Advisors">Reps / Advisors</SelectItem>
+                <SelectItem value="Firms / BDs">Firms / BDs</SelectItem>
               </SelectContent>
             </Select>
 
-            <Select value={productType} onValueChange={(v) => setProductType(v ?? "all")}>
-              <SelectTrigger className="w-full sm:w-[200px]">
-                <SelectValue placeholder="Product type..." />
+            <Select value={productType} onValueChange={(v) => setProductType(v ?? "All Products")}>
+              <SelectTrigger className="w-full sm:w-[210px]">
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {PRODUCT_TYPES.map((pt) => (
-                  <SelectItem key={pt.value} value={pt.value}>
-                    {pt.label}
-                  </SelectItem>
+                {["All Products", "DST / 1031 Exchange", "Real Estate", "Private Credit", "Private Equity", "Pooled Investment Fund", "Other / Custom"].map((pt) => (
+                  <SelectItem key={pt} value={pt}>{pt}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
 
-            <Select value={fundType} onValueChange={(v) => setFundType(v ?? "all")}>
+            <Select value={fundType} onValueChange={(v) => setFundType(v ?? "All Fund Types")}>
               <SelectTrigger className="w-full sm:w-[150px]">
-                <SelectValue placeholder="Fund type..." />
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {FUND_TYPES.map((ft) => (
-                  <SelectItem key={ft.value} value={ft.value}>
-                    {ft.label}
-                  </SelectItem>
+                {["All Fund Types", "506(b)", "506(c)"].map((ft) => (
+                  <SelectItem key={ft} value={ft}>{ft}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -259,12 +240,12 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
 
           {/* Row 2: State + Date + Keywords/Firm + Search */}
           <div className="flex gap-2 flex-wrap sm:flex-nowrap">
-            <Select value={state || "all"} onValueChange={(v) => setState(v === "all" ? "" : v ?? "")}>
-              <SelectTrigger className="w-full sm:w-[140px]">
-                <SelectValue placeholder="State..." />
+            <Select value={stateCode} onValueChange={(v) => setStateCode(v ?? "All States")}>
+              <SelectTrigger className="w-full sm:w-[150px]">
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All States</SelectItem>
+                <SelectItem value="All States">All States</SelectItem>
                 {Object.entries(US_STATES).map(([code, name]) => (
                   <SelectItem key={code} value={code}>
                     {code} - {name}
@@ -273,34 +254,34 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
               </SelectContent>
             </Select>
 
-            <Select value={dateRange} onValueChange={(v) => setDateRange(v ?? "1y")}>
-              <SelectTrigger className="w-full sm:w-[130px]">
+            <Select value={dateRange} onValueChange={(v) => setDateRange(v ?? "Past Year")}>
+              <SelectTrigger className="w-full sm:w-[140px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1m">Past Month</SelectItem>
-                <SelectItem value="3m">Past 3 Months</SelectItem>
-                <SelectItem value="6m">Past 6 Months</SelectItem>
-                <SelectItem value="ytd">Year to Date</SelectItem>
-                <SelectItem value="1y">Past Year</SelectItem>
-                <SelectItem value="all">All Time</SelectItem>
+                <SelectItem value="Past Month">Past Month</SelectItem>
+                <SelectItem value="Past 3 Months">Past 3 Months</SelectItem>
+                <SelectItem value="Past 6 Months">Past 6 Months</SelectItem>
+                <SelectItem value="Year to Date">Year to Date</SelectItem>
+                <SelectItem value="Past Year">Past Year</SelectItem>
+                <SelectItem value="All Time">All Time</SelectItem>
               </SelectContent>
             </Select>
 
             <Input
-              value={searchFor === "firms" ? firmName : keywords}
+              value={isFirmMode ? firmName : keywords}
               onChange={(e) =>
-                searchFor === "firms"
+                isFirmMode
                   ? setFirmName(e.target.value)
                   : setKeywords(e.target.value)
               }
               onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
               placeholder={
-                searchFor === "firms"
+                isFirmMode
                   ? "Firm name (e.g. Aurora Securities)..."
                   : "Keywords (optional)..."
               }
-              className="flex-1"
+              className="flex-1 min-w-[150px]"
             />
 
             <Button onClick={handleSubmit} disabled={isLoading} className="px-6">
