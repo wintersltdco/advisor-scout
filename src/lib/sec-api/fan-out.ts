@@ -1,0 +1,83 @@
+import "server-only";
+import { paginateFormD } from "./client";
+import { buildFanOutQueries } from "./queries";
+import { extractAdvisors, mergeStrategyResults } from "./transform";
+import type { AdvisorLead, SearchParams, SearchResult } from "./types";
+
+/**
+ * Core fan-out runner: takes pre-built queries, executes in parallel,
+ * merges and deduplicates results.
+ */
+async function runFanOut(
+  queries: Array<{ query: string; strategyLabel: string }>,
+  limit: number
+): Promise<SearchResult> {
+  const perQueryLimit = Math.ceil(limit / queries.length);
+
+  const settled = await Promise.allSettled(
+    queries.map(async ({ query, strategyLabel }) => {
+      const { offerings, total, pagesQueried } = await paginateFormD(
+        query,
+        perQueryLimit
+      );
+      const advisors = extractAdvisors(offerings, strategyLabel);
+      return { advisors, total, pagesQueried, query, strategyLabel };
+    })
+  );
+
+  const strategyResults: AdvisorLead[][] = [];
+  const strategies: string[] = [];
+  let totalFilings = 0;
+  let filingsScanned = 0;
+  const queriesUsed: string[] = [];
+
+  for (const result of settled) {
+    if (result.status === "fulfilled") {
+      strategyResults.push(result.value.advisors);
+      strategies.push(result.value.strategyLabel);
+      totalFilings = Math.max(totalFilings, result.value.total);
+      filingsScanned += result.value.pagesQueried * 50;
+      queriesUsed.push(result.value.query);
+    } else {
+      console.error("[fan-out] Strategy failed:", result.reason?.message);
+    }
+  }
+
+  const advisors = mergeStrategyResults(strategyResults);
+
+  return {
+    advisors: advisors.slice(0, limit),
+    meta: {
+      totalFilings,
+      filingsScanned,
+      queryUsed: queriesUsed.join(" ||| "),
+      strategies,
+      cached: false,
+      creditsUsed: settled.filter((r) => r.status === "fulfilled").length,
+    },
+  };
+}
+
+/**
+ * Run multi-strategy fan-out search.
+ * Builds 2-3 different Lucene queries, runs them in parallel against sec-api.io,
+ * extracts advisors from each result set, then merges and deduplicates.
+ * Leads found by multiple strategies rank higher.
+ */
+export async function fanOutSearch(
+  params: SearchParams
+): Promise<SearchResult> {
+  const limit = params.limit ?? 500;
+
+  // If multiple states provided (region search), expand into per-state queries
+  if (params.states && params.states.length > 1) {
+    const allQueries: Array<{ query: string; strategyLabel: string }> = [];
+    for (const st of params.states.slice(0, 5)) {
+      const stateParams = { ...params, state: st, states: undefined };
+      allQueries.push(...buildFanOutQueries(stateParams));
+    }
+    return runFanOut(allQueries, limit);
+  }
+
+  return runFanOut(buildFanOutQueries(params), limit);
+}
