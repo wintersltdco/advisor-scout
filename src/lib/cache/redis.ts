@@ -29,7 +29,8 @@ async function getRedis() {
 
 /** Generate a deterministic cache key from a prefix and params */
 export function cacheKey(prefix: string, params: unknown): string {
-  const str = JSON.stringify(params);
+  // Sort object keys for deterministic serialization
+  const str = JSON.stringify(params, Object.keys(params as Record<string, unknown>).sort());
   let h = 5381;
   for (let i = 0; i < str.length; i++) {
     h = ((h << 5) + h + str.charCodeAt(i)) | 0;

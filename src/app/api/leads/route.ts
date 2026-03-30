@@ -6,12 +6,16 @@ import { desc, eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const url = new URL(request.url);
+    const limitParam = Math.min(Number(url.searchParams.get("limit")) || 500, 1000);
+
     const rows = await db
       .select()
       .from(savedLeads)
-      .orderBy(desc(savedLeads.savedAt));
+      .orderBy(desc(savedLeads.savedAt))
+      .limit(limitParam);
     return NextResponse.json(rows.map(rowToSavedLead));
   } catch (error) {
     console.error("GET /api/leads error:", error);

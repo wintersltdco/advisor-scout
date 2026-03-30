@@ -8,11 +8,15 @@ import type { AdvisorLead, SearchParams, SearchResult } from "./types";
  * Core fan-out runner: takes pre-built queries, executes in parallel,
  * merges and deduplicates results.
  */
+const MAX_TOTAL_PAGES = 30; // Hard cap: ~30 API calls per search max
+
 async function runFanOut(
   queries: Array<{ query: string; strategyLabel: string }>,
   limit: number
 ): Promise<SearchResult> {
-  const perQueryLimit = Math.ceil(limit / queries.length);
+  // Distribute the page budget evenly across queries
+  const perQueryPages = Math.max(2, Math.floor(MAX_TOTAL_PAGES / queries.length));
+  const perQueryLimit = perQueryPages * 50; // 50 results per page
 
   const settled = await Promise.allSettled(
     queries.map(async ({ query, strategyLabel }) => {
