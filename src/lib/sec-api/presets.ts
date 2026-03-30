@@ -19,8 +19,8 @@ const thisYear = () => `${new Date().getFullYear()}-01-01`;
 export const SEARCH_PRESETS: SearchPreset[] = [
   {
     id: "dst-national",
-    label: "DST Sponsors — National",
-    description: "All DST/1031 offerings filed in the last 6 months",
+    label: "DST / 1031 Reps — National",
+    description: "Advisors selling DST and 1031 exchange offerings",
     params: {
       strategy: "dst",
       keywords: ["DST", "1031", "Delaware Statutory Trust"],
@@ -32,7 +32,7 @@ export const SEARCH_PRESETS: SearchPreset[] = [
   {
     id: "advisors-co",
     label: "Advisors — Colorado",
-    description: "All Form D sales comp recipients in Colorado",
+    description: "Reps listed on Form D filings in Colorado",
     params: {
       strategy: "advisors",
       state: "CO",
@@ -44,7 +44,7 @@ export const SEARCH_PRESETS: SearchPreset[] = [
   {
     id: "advisors-tx",
     label: "Advisors — Texas",
-    description: "All Form D sales comp recipients in Texas",
+    description: "Reps listed on Form D filings in Texas",
     params: {
       strategy: "advisors",
       state: "TX",
@@ -54,12 +54,12 @@ export const SEARCH_PRESETS: SearchPreset[] = [
     icon: "map-pin",
   },
   {
-    id: "real-estate-funds",
-    label: "Real Estate Offerings",
-    description: "Real estate industry offerings with sales compensation",
+    id: "real-estate-reps",
+    label: "Real Estate Reps",
+    description: "Advisors selling real estate private placements",
     params: {
-      strategy: "custom",
-      keywords: ["Real Estate"],
+      strategy: "regD",
+      industryGroup: "Real Estate",
       dateFrom: sixMonthsAgo(),
       limit: 300,
     },
@@ -78,12 +78,12 @@ export const SEARCH_PRESETS: SearchPreset[] = [
     icon: "trending-up",
   },
   {
-    id: "506c-offerings",
-    label: "Reg D 506(c) Only",
-    description: "Accredited investor-only offerings (506c verification required)",
+    id: "506c-reps",
+    label: "506(c) Reps",
+    description: "Advisors selling accredited-investor-only offerings",
     params: {
-      strategy: "custom",
-      keywords: ["506(c)"],
+      strategy: "regD",
+      exemption: "06c",
       dateFrom: sixMonthsAgo(),
       limit: 300,
     },

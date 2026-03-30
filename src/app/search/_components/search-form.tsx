@@ -106,9 +106,9 @@ export function SearchForm({ onSearch, isLoading }: SearchFormProps) {
   };
 
   const placeholders: Record<string, string> = {
-    smart: 'Try: "506b real estate credit funds in Colorado" or "private placement reps in Texas"',
+    smart: 'Try: "reps selling 506b real estate in Colorado" or "advisors on private placements in Texas"',
     dst: "Additional keywords (optional)...",
-    regD: "Keywords: credit, development, bridge, equity (optional)...",
+    regD: "Fund keywords: credit, development, bridge (optional)...",
     advisors: "Additional keywords (optional)...",
     firm: "Enter firm name...",
     custom: "Enter search keywords...",

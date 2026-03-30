@@ -34,8 +34,8 @@ export default function SearchPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Advisor Scout</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Search SEC Form D filings to discover advisors selling private
-          placements, DSTs, and alternative investments.
+          Find registered reps and advisors selling DSTs, private placements,
+          and alternative investments via SEC Form D filings.
         </p>
       </div>
 
