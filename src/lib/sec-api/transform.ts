@@ -162,7 +162,7 @@ export function extractAdvisors(
         firmCRD: r.associatedBDCRDNumber ?? "",
         firmType: firmName ? inferFirmType(firmName) : "unknown",
         statesOfSolicitation: (r.statesOfSolicitationList ?? [])
-          .map((s) => s.value || s.state || "")
+          .map((s) => s.state || s.value || "")
           .filter(Boolean),
         sourceRole: "sales-comp",
         leadType: classifyLeadType(leadName, leadCRD, issuer.entityName ?? ""),
@@ -178,13 +178,16 @@ export function extractAdvisors(
 
     // ── Related Persons (secondary — skip when repsFocus is true) ──
     if (!options?.repsFocus) for (const p of relatedPeople) {
-      // Fix: relatedPersonName is an object {firstName, middleName, lastName}
+      // relatedPersonName is an object {firstName, middleName, lastName}
       const rn = p.relatedPersonName;
       let name = "";
       if (typeof rn === "string") {
         name = rn.trim();
       } else if (rn && typeof rn === "object") {
-        name = [rn.firstName, rn.middleName, rn.lastName]
+        // Skip entities filed as related persons (firstName is "N/A" or empty)
+        const fn = rn.firstName?.trim();
+        if (!fn || /^(n\/?a|none)$/i.test(fn)) continue;
+        name = [fn, rn.middleName, rn.lastName]
           .filter(Boolean)
           .join(" ")
           .trim();

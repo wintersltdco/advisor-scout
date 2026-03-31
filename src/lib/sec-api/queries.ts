@@ -80,7 +80,7 @@ function buildAdvisorsQuery(params: SearchParams): {
     parts.push(
       `(primaryIssuer.issuerAddress.stateOrCountry:"${st}"` +
         ` OR offeringData.salesCompensationList.recipient.recipientAddress.stateOrCountry:"${st}"` +
-        ` OR offeringData.salesCompensationList.recipient.statesOfSolicitationList.value:"${st}")`
+        ` OR offeringData.salesCompensationList.recipient.statesOfSolicitationList.state:"${st}")`
     );
   }
 
