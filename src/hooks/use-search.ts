@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SearchParams, SearchResult } from "@/lib/sec-api/types";
 
 async function executeSearch(
-  params: SearchParams | { naturalQuery: string }
+  params: SearchParams
 ): Promise<SearchResult> {
   const res = await fetch("/api/form-d/search", {
     method: "POST",

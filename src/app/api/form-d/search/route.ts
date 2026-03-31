@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SearchParamsSchema, type SearchResult } from "@/lib/sec-api/types";
 import { fanOutSearch } from "@/lib/sec-api/fan-out";
-import { interpretQuery } from "@/lib/ai/interpret-query";
 import { cacheKey, getFromCache, setInCache, CACHE_TTL } from "@/lib/cache/redis";
 import { checkRateLimit, checkDailyBudget, recordCreditsUsed } from "@/lib/cache/rate-limit";
 
@@ -28,15 +27,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-
-    // If raw natural language query, interpret it first
-    let params = body;
-    if (body.naturalQuery && typeof body.naturalQuery === "string") {
-      params = await interpretQuery(body.naturalQuery);
-    }
-
-    // Validate
-    const validated = SearchParamsSchema.parse(params);
+    const validated = SearchParamsSchema.parse(body);
 
     // Check cache (cached results don't cost anything)
     const key = cacheKey("search", validated);

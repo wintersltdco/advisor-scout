@@ -15,7 +15,7 @@ export default function SearchPage() {
   const { savedIds, save } = useLeads();
 
   const handleSearch = useCallback(
-    (params: SearchParams | { naturalQuery: string }) => {
+    (params: SearchParams) => {
       search(params);
     },
     [search]
