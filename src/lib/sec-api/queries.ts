@@ -3,6 +3,28 @@ import { DST_KEYWORDS } from "./constants";
 import type { SearchParams } from "./types";
 
 /**
+ * Build a geographic filter that searches across fund address, rep address,
+ * and states of solicitation. Use this everywhere we filter by state — the
+ * rep selling in Georgia may be on a filing where the fund is in New York.
+ */
+function geoStateClause(state: string): string {
+  const st = escapeQuotes(state);
+  return (
+    `(primaryIssuer.issuerAddress.stateOrCountry:"${st}"` +
+    ` OR offeringData.salesCompensationList.recipient.recipientAddress.stateOrCountry:"${st}"` +
+    ` OR offeringData.salesCompensationList.recipient.statesOfSolicitationList.state:"${st}")`
+  );
+}
+
+function geoCityClause(city: string): string {
+  const ct = escapeQuotes(city);
+  return (
+    `(primaryIssuer.issuerAddress.city:"${ct}"` +
+    ` OR offeringData.salesCompensationList.recipient.recipientAddress.city:"${ct}")`
+  );
+}
+
+/**
  * Build a Lucene query string for the sec-api.io Form D API.
  * Returns the query string and a label describing the strategy used.
  */
@@ -51,11 +73,9 @@ function buildDSTQuery(params: SearchParams): {
     `offeringData.federalExemptionsExclusions.item:("06b" OR "06c")`
   );
 
-  // Geographic filter
+  // Geographic filter — search fund, rep address, and states of solicitation
   if (params.state) {
-    parts.push(
-      `primaryIssuer.issuerAddress.stateOrCountry:"${escapeQuotes(params.state)}"`
-    );
+    parts.push(geoStateClause(params.state));
   }
 
   // Date range
@@ -75,22 +95,11 @@ function buildAdvisorsQuery(params: SearchParams): {
   const parts: string[] = [];
 
   if (params.state) {
-    const st = escapeQuotes(params.state);
-    // Search by fund location OR rep's own address OR states they're licensed in
-    parts.push(
-      `(primaryIssuer.issuerAddress.stateOrCountry:"${st}"` +
-        ` OR offeringData.salesCompensationList.recipient.recipientAddress.stateOrCountry:"${st}"` +
-        ` OR offeringData.salesCompensationList.recipient.statesOfSolicitationList.state:"${st}")`
-    );
+    parts.push(geoStateClause(params.state));
   }
 
   if (params.city) {
-    const ct = escapeQuotes(params.city);
-    // Search by fund city OR rep's own city
-    parts.push(
-      `(primaryIssuer.issuerAddress.city:"${ct}"` +
-        ` OR offeringData.salesCompensationList.recipient.recipientAddress.city:"${ct}")`
-    );
+    parts.push(geoCityClause(params.city));
   }
 
   const dateClause = luceneDateRange("filedAt", params.dateFrom, params.dateTo);
@@ -130,11 +139,7 @@ function buildCustomQuery(params: SearchParams): {
   }
 
   if (params.state) {
-    const st = escapeQuotes(params.state);
-    parts.push(
-      `(primaryIssuer.issuerAddress.stateOrCountry:"${st}"` +
-        ` OR offeringData.salesCompensationList.recipient.recipientAddress.stateOrCountry:"${st}")`
-    );
+    parts.push(geoStateClause(params.state));
   }
 
   const dateClause = luceneDateRange("filedAt", params.dateFrom, params.dateTo);
@@ -180,11 +185,9 @@ function buildRegDQuery(params: SearchParams): {
     parts.push(`primaryIssuer.entityName:(${nameKeywords})`);
   }
 
-  // Geographic filter
+  // Geographic filter — search fund, rep address, and states of solicitation
   if (params.state) {
-    parts.push(
-      `primaryIssuer.issuerAddress.stateOrCountry:"${escapeQuotes(params.state)}"`
-    );
+    parts.push(geoStateClause(params.state));
   }
 
   // Date range
@@ -228,9 +231,7 @@ function buildFirmQuery(params: SearchParams): {
   }
 
   if (params.state) {
-    parts.push(
-      `primaryIssuer.issuerAddress.stateOrCountry:"${escapeQuotes(params.state)}"`
-    );
+    parts.push(geoStateClause(params.state));
   }
 
   const dateClause = luceneDateRange("filedAt", params.dateFrom, params.dateTo);
