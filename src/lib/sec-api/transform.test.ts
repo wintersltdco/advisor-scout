@@ -258,7 +258,10 @@ describe("mergeStrategyResults", () => {
       fundCity: "Denver",
       fundAccessionNo: "000123",
       sourceRole: "sales-comp",
+      leadType: "individual",
       personState: "CO",
+      personCity: "",
+      personZip: "",
       industryGroup: "Real Estate",
       exemptions: ["06b"],
       matchedStrategies: 1,
@@ -273,7 +276,7 @@ describe("mergeStrategyResults", () => {
 
     expect(merged).toHaveLength(1);
     expect(merged[0].matchedStrategies).toBe(2);
-    expect(merged[0].filingCount).toBe(3); // max of 1 and 3
+    expect(merged[0].filingCount).toBe(4); // sum of 1 and 3
   });
 
   it("keeps unique leads from different strategies", () => {

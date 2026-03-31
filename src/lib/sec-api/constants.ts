@@ -121,12 +121,26 @@ export const INDUSTRY_GROUPS = [
 // ── Federal Exemptions ──
 export const EXEMPTION_LABELS: Record<string, string> = {
   "04": "Rule 504(b)(1)",
+  "04.1": "Rule 504(b)(1)(i)",
+  "04.2": "Rule 504(b)(1)(ii)",
+  "04.3": "Rule 504(b)(1)(iii)",
   "06b": "Rule 506(b)",
   "06c": "Rule 506(c)",
   "4a5": "Section 4(a)(5)",
   "3C": "Investment Company Act Section 3(c)",
   "3C.1": "Section 3(c)(1)",
+  "3C.2": "Section 3(c)(2)",
+  "3C.3": "Section 3(c)(3)",
+  "3C.4": "Section 3(c)(4)",
+  "3C.5": "Section 3(c)(5)",
+  "3C.6": "Section 3(c)(6)",
   "3C.7": "Section 3(c)(7)",
+  "3C.9": "Section 3(c)(9)",
+  "3C.10": "Section 3(c)(10)",
+  "3C.11": "Section 3(c)(11)",
+  "3C.12": "Section 3(c)(12)",
+  "3C.13": "Section 3(c)(13)",
+  "3C.14": "Section 3(c)(14)",
 };
 
 // ── Firm Type Heuristics ──

@@ -168,6 +168,10 @@ export function extractAdvisors(
         leadType: classifyLeadType(leadName, leadCRD, issuer.entityName ?? ""),
         personState:
           r.recipientAddress?.stateOrCountry ?? "",
+        personCity:
+          r.recipientAddress?.city ?? "",
+        personZip:
+          r.recipientAddress?.zipCode ?? "",
         matchedStrategies: 1,
       });
     }
@@ -199,6 +203,8 @@ export function extractAdvisors(
         sourceRole: "related-person",
         leadType: classifyLeadType(name, "", issuer.entityName ?? ""),
         personState: pAddr.stateOrCountry ?? "",
+        personCity: pAddr.city ?? "",
+        personZip: pAddr.zipCode ?? "",
         matchedStrategies: 1,
       });
     }

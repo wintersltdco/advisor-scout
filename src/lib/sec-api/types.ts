@@ -21,9 +21,11 @@ export const RelatedPersonSchema = z.object({
   relatedPersonName: z.union([RelatedPersonNameSchema, z.string()]).optional(),
   relatedPersonAddress: IssuerAddressSchema.optional(),
   relatedPersonRelationshipList: z
-    .object({ relationship: z.array(z.string()).optional() })
+    .object({
+      relationship: z.array(z.string()).optional(),
+      relationshipClarification: z.string().optional(),
+    })
     .optional(),
-  relationshipClarification: z.string().optional(),
 });
 
 export const SalesCompRecipientSchema = z.object({
@@ -57,6 +59,9 @@ export const FormDOfferingSchema = z.object({
       issuerPhoneNumber: z.string().optional(),
       jurisdictionOfInc: z.string().optional(),
       entityType: z.string().optional(),
+      entityTypeOtherDesc: z.string().optional(),
+      issuerPreviousNameList: z.array(z.string()).optional(),
+      edgarPreviousNameList: z.array(z.string()).optional(),
       yearOfInc: z
         .object({
           withinFiveYears: z.boolean().optional(),
@@ -110,15 +115,28 @@ export const FormDOfferingSchema = z.object({
             .optional(),
         })
         .optional(),
+      durationOfOffering: z
+        .object({
+          moreThanOneYear: z.boolean().optional(),
+        })
+        .optional(),
       typesOfSecuritiesOffered: z
         .object({
           isEquityType: z.boolean().optional(),
           isDebtType: z.boolean().optional(),
+          isOptionToAcquireType: z.boolean().optional(),
+          isSecurityToBeAcquiredType: z.boolean().optional(),
           isPooledInvestmentFundType: z.boolean().optional(),
           isTenantInCommonType: z.boolean().optional(),
           isMineralPropertyType: z.boolean().optional(),
           isOtherType: z.boolean().optional(),
           descriptionOfOtherType: z.string().optional(),
+        })
+        .optional(),
+      businessCombinationTransaction: z
+        .object({
+          isBusinessCombinationTransaction: z.boolean().optional(),
+          clarificationOfResponse: z.string().optional(),
         })
         .optional(),
       minimumInvestmentAccepted: z.number().optional(),
@@ -133,6 +151,7 @@ export const FormDOfferingSchema = z.object({
           totalOfferingAmount: z.number().optional(),
           totalAmountSold: z.number().optional(),
           totalRemaining: z.number().optional(),
+          clarificationOfResponse: z.string().optional(),
         })
         .optional(),
       investors: z
@@ -155,6 +174,34 @@ export const FormDOfferingSchema = z.object({
               dollarAmount: z.number().optional(),
               isEstimate: z.boolean().optional(),
             })
+            .optional(),
+          clarificationOfResponse: z.string().optional(),
+        })
+        .optional(),
+      useOfProceeds: z
+        .object({
+          grossProceedsUsed: z
+            .object({
+              dollarAmount: z.number().optional(),
+              isEstimate: z.boolean().optional(),
+            })
+            .optional(),
+          clarificationOfResponse: z.string().optional(),
+        })
+        .optional(),
+      signatureBlock: z
+        .object({
+          authorizedRepresentative: z.boolean().optional(),
+          signature: z
+            .array(
+              z.object({
+                issuerName: z.string().optional(),
+                signatureName: z.string().optional(),
+                nameOfSigner: z.string().optional(),
+                signatureTitle: z.string().optional(),
+                signatureDate: z.string().optional(),
+              })
+            )
             .optional(),
         })
         .optional(),
@@ -204,6 +251,8 @@ export interface AdvisorLead {
   sourceRole: SourceRole;
   leadType: LeadType;
   personState: string;
+  personCity: string;
+  personZip: string;
   industryGroup: string;
   exemptions: string[];
   matchedStrategies: number; // how many fan-out strategies matched this lead
@@ -221,7 +270,7 @@ export interface SearchParams {
   dateTo?: string;
   strategy?: SearchStrategy;
   industryGroup?: string;
-  exemption?: "06b" | "06c";
+  exemption?: string; // e.g. "06b", "06c", "04", "3C.1", "3C.7", "4a5"
   repsFocus?: boolean;
   radiusMiles?: number;
   centerCity?: string;
@@ -239,7 +288,7 @@ export const SearchParamsSchema = z.object({
   dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   strategy: z.enum(["dst", "advisors", "custom", "firm", "regD"]).optional(),
   industryGroup: z.string().optional(),
-  exemption: z.enum(["06b", "06c"]).optional(),
+  exemption: z.string().optional(),
   repsFocus: z.boolean().optional(),
   radiusMiles: z.number().min(1).max(500).optional(),
   centerCity: z.string().optional(),

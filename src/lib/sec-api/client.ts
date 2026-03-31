@@ -40,8 +40,8 @@ export async function queryFormD(
       },
       body: JSON.stringify({
         query: options.query,
-        from: String(options.from ?? 0),
-        size: String(options.size ?? PAGE_SIZE),
+        from: options.from ?? 0,
+        size: options.size ?? PAGE_SIZE,
         sort: options.sort ?? [{ filedAt: { order: "desc" } }],
       }),
       signal: controller.signal,

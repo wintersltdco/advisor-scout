@@ -75,14 +75,21 @@ function buildAdvisorsQuery(params: SearchParams): {
   const parts: string[] = [];
 
   if (params.state) {
+    const st = escapeQuotes(params.state);
+    // Search by fund location OR rep's own address OR states they're licensed in
     parts.push(
-      `primaryIssuer.issuerAddress.stateOrCountry:"${escapeQuotes(params.state)}"`
+      `(primaryIssuer.issuerAddress.stateOrCountry:"${st}"` +
+        ` OR offeringData.salesCompensationList.recipient.recipientAddress.stateOrCountry:"${st}"` +
+        ` OR offeringData.salesCompensationList.recipient.statesOfSolicitationList.value:"${st}")`
     );
   }
 
   if (params.city) {
+    const ct = escapeQuotes(params.city);
+    // Search by fund city OR rep's own city
     parts.push(
-      `primaryIssuer.issuerAddress.city:"${escapeQuotes(params.city)}"`
+      `(primaryIssuer.issuerAddress.city:"${ct}"` +
+        ` OR offeringData.salesCompensationList.recipient.recipientAddress.city:"${ct}")`
     );
   }
 
@@ -123,8 +130,10 @@ function buildCustomQuery(params: SearchParams): {
   }
 
   if (params.state) {
+    const st = escapeQuotes(params.state);
     parts.push(
-      `primaryIssuer.issuerAddress.stateOrCountry:"${escapeQuotes(params.state)}"`
+      `(primaryIssuer.issuerAddress.stateOrCountry:"${st}"` +
+        ` OR offeringData.salesCompensationList.recipient.recipientAddress.stateOrCountry:"${st}")`
     );
   }
 

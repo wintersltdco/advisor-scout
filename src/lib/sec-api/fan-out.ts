@@ -2,6 +2,7 @@ import "server-only";
 import { paginateFormD } from "./client";
 import { buildFanOutQueries } from "./queries";
 import { extractAdvisors, mergeStrategyResults } from "./transform";
+import { classifyLeadsWithAI } from "../ai/classify-leads";
 import type { AdvisorLead, SearchParams, SearchResult } from "./types";
 
 /**
@@ -34,6 +35,7 @@ async function runFanOut(
   const strategies: string[] = [];
   let totalFilings = 0;
   let filingsScanned = 0;
+  let totalPagesQueried = 0;
   const queriesUsed: string[] = [];
 
   for (const result of settled) {
@@ -42,6 +44,7 @@ async function runFanOut(
       strategies.push(result.value.strategyLabel);
       totalFilings = Math.max(totalFilings, result.value.total);
       filingsScanned += result.value.pagesQueried * 50;
+      totalPagesQueried += result.value.pagesQueried;
       queriesUsed.push(result.value.query);
     } else {
       console.error("[fan-out] Strategy failed:", result.reason?.message);
@@ -58,7 +61,14 @@ async function runFanOut(
     );
   }
 
-  const advisors = mergeStrategyResults(strategyResults);
+  let advisors = mergeStrategyResults(strategyResults);
+
+  // AI-powered fuzzy classification for ambiguous leads
+  try {
+    advisors = await classifyLeadsWithAI(advisors);
+  } catch (e: any) {
+    console.warn("[fan-out] AI classify skipped:", e?.message?.slice(0, 100));
+  }
 
   return {
     advisors: advisors.slice(0, limit),
@@ -68,7 +78,7 @@ async function runFanOut(
       queryUsed: queriesUsed.join(" ||| "),
       strategies,
       cached: false,
-      creditsUsed: settled.filter((r) => r.status === "fulfilled").length,
+      creditsUsed: totalPagesQueried,
     },
   };
 }
