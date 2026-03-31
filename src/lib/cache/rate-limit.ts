@@ -72,7 +72,7 @@ export async function checkRateLimit(
 export async function checkDailyBudget(
   creditsUsed: number = 1
 ): Promise<{ allowed: boolean; used: number; budget: number }> {
-  const budget = parseInt(process.env.DAILY_CREDIT_BUDGET ?? "2000", 10);
+  const budget = parseInt(process.env.DAILY_CREDIT_BUDGET ?? "5000", 10);
   const store = await getRedis();
   if (!store) return { allowed: true, used: 0, budget };
 
