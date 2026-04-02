@@ -97,6 +97,10 @@ export function extractAdvisors(
   options?: { repsFocus?: boolean }
 ): AdvisorLead[] {
   const byPerson = new Map<string, AdvisorLead>();
+  // Track address frequency per lead key — Form D addresses often reflect
+  // the offering's business address, not where the person actually works.
+  // After all upserts, we resolve to the most-frequent (state, city) pair.
+  const addressFreq = new Map<string, Map<string, { state: string; city: string; count: number }>>();
 
   for (const filing of offerings) {
     const issuer = filing.primaryIssuer ?? {};
@@ -154,7 +158,7 @@ export function extractAdvisors(
 
       const firmName = r.associatedBDName ?? "";
       const leadCRD = r.recipientCRDNumber ?? "";
-      upsertLead(byPerson, {
+      upsertLead(byPerson, addressFreq, {
         ...baseFilingData,
         leadName,
         leadCRD,
@@ -195,7 +199,7 @@ export function extractAdvisors(
       if (!name) continue;
 
       const pAddr = p.relatedPersonAddress ?? {};
-      upsertLead(byPerson, {
+      upsertLead(byPerson, addressFreq, {
         ...baseFilingData,
         leadName: name,
         leadCRD: "",
@@ -213,6 +217,20 @@ export function extractAdvisors(
     }
   }
 
+  // Resolve personState/personCity to the most-frequent address across filings.
+  // Form D addresses often reflect the offering's business address, not the
+  // rep's actual office. The most common address is the best heuristic.
+  for (const [key, lead] of byPerson) {
+    const freqs = addressFreq.get(key);
+    if (!freqs || freqs.size <= 1) continue; // single address — nothing to resolve
+    let best = { state: lead.personState, city: lead.personCity, count: 0 };
+    for (const entry of freqs.values()) {
+      if (entry.count > best.count) best = entry;
+    }
+    lead.personState = best.state;
+    lead.personCity = best.city;
+  }
+
   return [...byPerson.values()].sort(
     (a, b) =>
       // Sales-comp individuals first, then related persons, then firms
@@ -226,12 +244,26 @@ export function extractAdvisors(
 /** Upsert a lead into the dedup map, keyed by CRD or name+firm composite */
 function upsertLead(
   map: Map<string, AdvisorLead>,
+  addrFreq: Map<string, Map<string, { state: string; city: string; count: number }>>,
   lead: Omit<AdvisorLead, "id" | "filingCount" | "totalOfferingAmount">
 ) {
   const key =
     lead.leadCRD && lead.leadCRD.trim()
       ? `crd:${lead.leadCRD.trim()}`
       : `name:${lead.leadName.toLowerCase()}|firm:${lead.firmName.toLowerCase()}|role:${lead.sourceRole}`;
+
+  // Track address frequency for this lead
+  if (lead.personState) {
+    if (!addrFreq.has(key)) addrFreq.set(key, new Map());
+    const freqs = addrFreq.get(key)!;
+    const addrKey = `${lead.personState.toUpperCase()}|${lead.personCity.toUpperCase()}`;
+    const existing = freqs.get(addrKey);
+    if (existing) {
+      existing.count++;
+    } else {
+      freqs.set(addrKey, { state: lead.personState, city: lead.personCity, count: 1 });
+    }
+  }
 
   const existing = map.get(key);
   if (!existing) {
