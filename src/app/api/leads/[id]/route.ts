@@ -16,7 +16,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Invalid lead ID" }, { status: 400 });
     }
 
-    let updates: any;
+    let updates: { status?: unknown; notes?: unknown };
     try {
       updates = await request.json();
     } catch {

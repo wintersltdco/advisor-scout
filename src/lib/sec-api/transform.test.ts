@@ -79,7 +79,7 @@ describe("extractAdvisors", () => {
       relatedPersonsList: {
         relatedPersonInfo: [
           {
-            relatedPersonName: "Bob Smith" as any,
+            relatedPersonName: "Bob Smith",
             relatedPersonAddress: { stateOrCountry: "CA" },
           },
         ],

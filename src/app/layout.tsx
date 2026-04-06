@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { QueryProvider } from "@/providers/query-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
@@ -37,7 +38,7 @@ export default function RootLayout({
         <ThemeProvider>
         <nav className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-            <a href="/" className="flex items-center gap-2 font-bold text-sm">
+            <Link href="/" className="flex items-center gap-2 font-bold text-sm">
               <svg
                 className="h-5 w-5 text-primary"
                 viewBox="0 0 24 24"
@@ -49,7 +50,7 @@ export default function RootLayout({
                 <path d="M21 21l-4.35-4.35" />
               </svg>
               Advisor Scout
-            </a>
+            </Link>
             <div className="flex items-center gap-4 text-sm">
               <NavLinks />
               <ThemeToggle />

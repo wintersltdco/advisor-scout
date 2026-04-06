@@ -1,8 +1,8 @@
 import "server-only";
 import { z } from "zod";
 import { cacheKey, getFromCache, setInCache, CACHE_TTL } from "../cache/redis";
-import { US_STATES, STATE_LOOKUP, REGIONS, SYNONYMS } from "../sec-api/constants";
-import type { SearchParams, SearchStrategy } from "../sec-api/types";
+import { US_STATES, STATE_LOOKUP, REGIONS } from "../sec-api/constants";
+import type { SearchParams } from "../sec-api/types";
 
 const InterpretedQuerySchema = z.object({
   strategy: z.enum(["dst", "advisors", "custom", "firm", "regD"]),
@@ -129,8 +129,8 @@ export async function interpretQuery(
     await setInCache(key, params, CACHE_TTL.AI_INTERPRET);
 
     return params;
-  } catch (e: any) {
-    console.error("[ai-interpret] Error:", e.message?.slice(0, 200));
+  } catch (e: unknown) {
+    console.error("[ai-interpret] Error:", e instanceof Error ? e.message?.slice(0, 200) : String(e));
     return fallbackParse(rawQuery);
   }
 }

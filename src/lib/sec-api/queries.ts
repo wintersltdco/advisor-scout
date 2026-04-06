@@ -1,4 +1,4 @@
-import { escapeLucene, escapeQuotes, luceneAnd, luceneDateRange } from "../utils/lucene";
+import { escapeQuotes, luceneAnd, luceneDateRange } from "../utils/lucene";
 import { DST_KEYWORDS } from "./constants";
 import type { SearchParams } from "./types";
 

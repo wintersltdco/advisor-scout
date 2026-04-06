@@ -198,12 +198,12 @@ async function classifyBatch(
     }
 
     return results;
-  } catch (err: any) {
+  } catch (err: unknown) {
     clearTimeout(timeoutId);
-    if (err?.name === "AbortError") {
+    if (err instanceof Error && err.name === "AbortError") {
       console.warn("[classify-leads] Haiku timed out");
     } else {
-      console.error("[classify-leads] Error:", err?.message?.slice(0, 200));
+      console.error("[classify-leads] Error:", err instanceof Error ? err.message?.slice(0, 200) : String(err));
     }
     return [];
   }

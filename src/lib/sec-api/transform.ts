@@ -333,7 +333,7 @@ export function mergeStrategyResults(
 ): AdvisorLead[] {
   const merged = new Map<string, AdvisorLead>();
 
-  for (const [strategyIdx, advisors] of results.entries()) {
+  for (const [, advisors] of results.entries()) {
     for (const lead of advisors) {
       const existing = merged.get(lead.id);
       if (!existing) {

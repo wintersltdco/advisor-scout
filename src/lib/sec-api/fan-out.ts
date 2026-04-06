@@ -66,8 +66,8 @@ async function runFanOut(
   // AI-powered fuzzy classification for ambiguous leads
   try {
     advisors = await classifyLeadsWithAI(advisors);
-  } catch (e: any) {
-    console.warn("[fan-out] AI classify skipped:", e?.message?.slice(0, 100));
+  } catch (e: unknown) {
+    console.warn("[fan-out] AI classify skipped:", e instanceof Error ? e?.message?.slice(0, 100) : String(e));
   }
 
   return {

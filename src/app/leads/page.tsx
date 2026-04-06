@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { useLeads } from "@/hooks/use-leads";
 import { LeadsTable } from "./_components/leads-table";
-import { exportLeadsCSV, type SavedLead } from "@/lib/leads/storage";
+import { exportLeadsCSV } from "@/lib/leads/storage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { LeadStatus } from "@/lib/sec-api/types";
-import { Download, Search, Users } from "lucide-react";
+import { Download, Search } from "lucide-react";
 
 const STATUS_OPTIONS: { value: LeadStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },

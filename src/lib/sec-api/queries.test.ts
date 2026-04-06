@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { buildFormDQuery, buildFanOutQueries } from "./queries";
-import type { SearchParams } from "./types";
 
 describe("buildFormDQuery", () => {
   describe("DST strategy", () => {

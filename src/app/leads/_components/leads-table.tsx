@@ -36,6 +36,25 @@ interface LeadsTableProps {
 type SortKey = "savedAt" | "leadName" | "firmName" | "filingCount" | "totalOfferingAmount" | "status";
 type SortDir = "asc" | "desc";
 
+interface SortHeaderProps {
+  label: string;
+  sortKeyName: SortKey;
+  sortKey: SortKey;
+  onSort: (key: SortKey) => void;
+}
+
+function SortHeader({ label, sortKeyName, sortKey, onSort }: SortHeaderProps) {
+  return (
+    <button
+      onClick={() => onSort(sortKeyName)}
+      className="flex items-center gap-1 hover:text-foreground transition-colors"
+    >
+      {label}
+      <ArrowUpDown className={`h-3 w-3 ${sortKey === sortKeyName ? "text-foreground" : "text-muted-foreground/50"}`} />
+    </button>
+  );
+}
+
 const statusColors: Record<LeadStatus, string> = {
   new: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400",
   saved: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
@@ -86,28 +105,18 @@ export function LeadsTable({ leads, onUpdateStatus, onDelete }: LeadsTableProps)
     }
   });
 
-  const SortHeader = ({ label, sortKeyName }: { label: string; sortKeyName: SortKey }) => (
-    <button
-      onClick={() => toggleSort(sortKeyName)}
-      className="flex items-center gap-1 hover:text-foreground transition-colors"
-    >
-      {label}
-      <ArrowUpDown className={`h-3 w-3 ${sortKey === sortKeyName ? "text-foreground" : "text-muted-foreground/50"}`} />
-    </button>
-  );
-
   return (
     <div className="overflow-x-auto">
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead><SortHeader label="Name" sortKeyName="leadName" /></TableHead>
-          <TableHead><SortHeader label="Firm" sortKeyName="firmName" /></TableHead>
+          <TableHead><SortHeader label="Name" sortKeyName="leadName" sortKey={sortKey} onSort={toggleSort} /></TableHead>
+          <TableHead><SortHeader label="Firm" sortKeyName="firmName" sortKey={sortKey} onSort={toggleSort} /></TableHead>
           <TableHead>Type</TableHead>
-          <TableHead><SortHeader label="Status" sortKeyName="status" /></TableHead>
-          <TableHead className="text-right"><SortHeader label="Filings" sortKeyName="filingCount" /></TableHead>
-          <TableHead className="text-right"><SortHeader label="Amount" sortKeyName="totalOfferingAmount" /></TableHead>
-          <TableHead><SortHeader label="Saved" sortKeyName="savedAt" /></TableHead>
+          <TableHead><SortHeader label="Status" sortKeyName="status" sortKey={sortKey} onSort={toggleSort} /></TableHead>
+          <TableHead className="text-right"><SortHeader label="Filings" sortKeyName="filingCount" sortKey={sortKey} onSort={toggleSort} /></TableHead>
+          <TableHead className="text-right"><SortHeader label="Amount" sortKeyName="totalOfferingAmount" sortKey={sortKey} onSort={toggleSort} /></TableHead>
+          <TableHead><SortHeader label="Saved" sortKeyName="savedAt" sortKey={sortKey} onSort={toggleSort} /></TableHead>
           <TableHead className="text-right">Actions</TableHead>
         </TableRow>
       </TableHeader>

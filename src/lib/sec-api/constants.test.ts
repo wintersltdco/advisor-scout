@@ -75,7 +75,7 @@ describe("REGIONS", () => {
   });
 
   it("has no empty arrays", () => {
-    for (const [name, states] of Object.entries(REGIONS)) {
+    for (const [, states] of Object.entries(REGIONS)) {
       expect(states.length).toBeGreaterThan(0);
     }
   });

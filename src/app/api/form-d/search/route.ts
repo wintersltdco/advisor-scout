@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ZodError } from "zod";
 import { SearchParamsSchema, type SearchResult } from "@/lib/sec-api/types";
 import { fanOutSearch } from "@/lib/sec-api/fan-out";
 import { cacheKey, getFromCache, setInCache, CACHE_TTL } from "@/lib/cache/redis";
@@ -64,9 +65,9 @@ export async function POST(req: NextRequest) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[search route]", msg.slice(0, 300));
 
-    if (err instanceof Error && err.name === "ZodError") {
+    if (err instanceof ZodError) {
       return NextResponse.json(
-        { error: "Invalid search parameters", details: (err as any).errors },
+        { error: "Invalid search parameters", details: err.errors },
         { status: 400 }
       );
     }

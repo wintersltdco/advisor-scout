@@ -1,6 +1,7 @@
 import "server-only";
+import type { Redis } from "@upstash/redis";
 
-let redis: any = null;
+let redis: Redis | null = null;
 let initialized = false;
 
 async function getRedis() {

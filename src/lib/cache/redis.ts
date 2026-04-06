@@ -1,6 +1,7 @@
 import "server-only";
+import type { Redis } from "@upstash/redis";
 
-let redis: any = null;
+let redis: Redis | null = null;
 let initialized = false;
 
 async function getRedis() {
@@ -48,8 +49,8 @@ export async function getFromCache<T>(key: string): Promise<T | null> {
       return typeof val === "string" ? JSON.parse(val) : (val as T);
     }
     return null;
-  } catch (e: any) {
-    console.warn("Redis read error:", (e.message ?? "").slice(0, 80));
+  } catch (e: unknown) {
+    console.warn("Redis read error:", (e instanceof Error ? e.message : String(e)).slice(0, 80));
     return null;
   }
 }
@@ -64,8 +65,8 @@ export async function setInCache(
   if (!store) return;
   try {
     await store.set(key, JSON.stringify(data), { ex: ttlSeconds });
-  } catch (e: any) {
-    console.warn("Redis write error:", (e.message ?? "").slice(0, 80));
+  } catch (e: unknown) {
+    console.warn("Redis write error:", (e instanceof Error ? e.message : String(e)).slice(0, 80));
   }
 }
 

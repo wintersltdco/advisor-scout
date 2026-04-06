@@ -6,7 +6,6 @@ import {
   deleteLead,
   isLeadSaved,
   exportLeadsCSV,
-  type SavedLead,
 } from "./storage";
 import type { AdvisorLead } from "../sec-api/types";
 
@@ -138,8 +137,7 @@ describe("leads storage", () => {
     });
 
     it("updates updatedAt timestamp", () => {
-      const saved = saveLead(makeAdvisor());
-      const originalUpdatedAt = saved.updatedAt;
+      saveLead(makeAdvisor());
       // Small delay to ensure different timestamp
       const updated = updateLead("crd:12345", { status: "saved" });
       expect(updated!.updatedAt).toBeTruthy();

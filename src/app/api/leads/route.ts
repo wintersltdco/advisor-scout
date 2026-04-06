@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db/client";
 import { savedLeads } from "@/lib/db/schema";
 import { advisorToRow, rowToSavedLead } from "@/lib/db/helpers";
+import type { AdvisorLead } from "@/lib/sec-api/types";
 import { desc, eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
@@ -28,16 +29,16 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    let advisor: any;
+    let advisor: unknown;
     try {
       advisor = await request.json();
     } catch {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
-    if (!advisor?.id || !advisor?.leadName) {
+    if (!advisor || typeof advisor !== "object" || !("id" in advisor) || !("leadName" in advisor)) {
       return NextResponse.json({ error: "Missing required fields: id, leadName" }, { status: 400 });
     }
-    const row = advisorToRow(advisor);
+    const row = advisorToRow(advisor as AdvisorLead);
 
     const [inserted] = await db
       .insert(savedLeads)

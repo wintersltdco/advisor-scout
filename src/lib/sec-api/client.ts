@@ -65,8 +65,8 @@ export async function queryFormD(
     }
 
     return (await res.json()) as FormDApiResponse;
-  } catch (err: any) {
-    if (err?.name === "AbortError") {
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === "AbortError") {
       throw new Error(
         `sec-api.io request timed out after ${REQUEST_TIMEOUT / 1000}s. Try a narrower search.`
       );
