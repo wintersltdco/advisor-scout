@@ -19,6 +19,7 @@ type Filters = {
   industryGroup: string | null;
   exemption: string | null;
   firmName: string | null;
+  state: string | null;
   minFilings: number;
 };
 
@@ -30,6 +31,7 @@ const initial: Filters = {
   industryGroup: null,
   exemption: null,
   firmName: null,
+  state: null,
   minFilings: 0,
 };
 
@@ -75,6 +77,7 @@ export function FacetFilters({ advisors, onFilter }: FacetFiltersProps) {
     const industries = new Map<string, number>();
     const exemptions = new Map<string, number>();
     const firms = new Map<string, number>();
+    const states = new Map<string, number>();
 
     for (const a of advisors) {
       if (a.leadType) leadTypes.set(a.leadType, (leadTypes.get(a.leadType) ?? 0) + 1);
@@ -90,6 +93,9 @@ export function FacetFilters({ advisors, onFilter }: FacetFiltersProps) {
       if (a.firmName && a.firmName !== "None") {
         firms.set(a.firmName, (firms.get(a.firmName) ?? 0) + 1);
       }
+      for (const s of a.statesOfSolicitation ?? []) {
+        states.set(s, (states.get(s) ?? 0) + 1);
+      }
     }
 
     return {
@@ -100,6 +106,7 @@ export function FacetFilters({ advisors, onFilter }: FacetFiltersProps) {
       industries: [...industries.entries()].sort((a, b) => b[1] - a[1]),
       exemptions: [...exemptions.entries()].sort((a, b) => b[1] - a[1]),
       firms: [...firms.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15),
+      states: [...states.entries()].sort((a, b) => a[0].localeCompare(b[0])),
     };
   }, [advisors]);
 
@@ -114,6 +121,7 @@ export function FacetFilters({ advisors, onFilter }: FacetFiltersProps) {
       if (newFilters.industryGroup && a.industryGroup !== newFilters.industryGroup) return false;
       if (newFilters.exemption && !(a.exemptions ?? []).includes(newFilters.exemption)) return false;
       if (newFilters.firmName && a.firmName !== newFilters.firmName) return false;
+      if (newFilters.state && !(a.statesOfSolicitation ?? []).includes(newFilters.state)) return false;
       if (newFilters.minFilings > 0 && a.filingCount < newFilters.minFilings) return false;
       return true;
     });
@@ -261,6 +269,20 @@ export function FacetFilters({ advisors, onFilter }: FacetFiltersProps) {
               label={`${val.length > 25 ? val.slice(0, 25) + "..." : val} (${count})`}
               active={filters.firmName === val}
               onClick={() => toggle("firmName", val)}
+            />
+          ))}
+        </FilterRow>
+      )}
+
+      {/* State of Solicitation */}
+      {facets.states.length > 1 && (
+        <FilterRow label="State">
+          {facets.states.map(([val, count]) => (
+            <FilterChip
+              key={val}
+              label={`${val} (${count})`}
+              active={filters.state === val}
+              onClick={() => toggle("state", val)}
             />
           ))}
         </FilterRow>
