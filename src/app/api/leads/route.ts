@@ -3,10 +3,14 @@ import { db } from "@/lib/db/client";
 import { savedLeads } from "@/lib/db/schema";
 import { advisorToRow, rowToSavedLead } from "@/lib/db/helpers";
 import { desc, eq } from "drizzle-orm";
+import { requireApiSession } from "@/lib/auth/guard";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const denied = await requireApiSession();
+  if (denied) return denied;
+
   try {
     const url = new URL(request.url);
     const limitParam = Math.min(Number(url.searchParams.get("limit")) || 500, 1000);
@@ -27,6 +31,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireApiSession();
+  if (denied) return denied;
+
   try {
     let advisor: any;
     try {

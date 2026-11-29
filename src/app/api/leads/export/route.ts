@@ -4,8 +4,14 @@ import { savedLeads } from "@/lib/db/schema";
 import { rowToSavedLead } from "@/lib/db/helpers";
 import { exportLeadsCSV } from "@/lib/leads/csv";
 import { desc } from "drizzle-orm";
+import { requireApiSession } from "@/lib/auth/guard";
+
+export const dynamic = "force-dynamic";
 
 export async function POST() {
+  const denied = await requireApiSession();
+  if (denied) return denied;
+
   try {
     const rows = await db
       .select()

@@ -12,6 +12,11 @@ async function executeSearch(
     body: JSON.stringify(params),
   });
 
+  if (res.status === 401 && typeof window !== "undefined") {
+    window.location.assign("/login");
+    throw new Error("Unauthorized");
+  }
+
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new Error(data.error || `Search failed (${res.status})`);

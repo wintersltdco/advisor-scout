@@ -3,6 +3,7 @@ import { SearchParamsSchema, type SearchResult } from "@/lib/sec-api/types";
 import { fanOutSearch } from "@/lib/sec-api/fan-out";
 import { cacheKey, getFromCache, setInCache, CACHE_TTL } from "@/lib/cache/redis";
 import { checkRateLimit, checkDailyBudget, recordCreditsUsed } from "@/lib/cache/rate-limit";
+import { requireApiSession } from "@/lib/auth/guard";
 
 export const maxDuration = 60; // seconds (Node.js runtime for long pagination)
 export const runtime = "nodejs";
@@ -12,6 +13,9 @@ const SEARCH_RATE_LIMIT = 10; // max searches per window
 const SEARCH_WINDOW = 60; // 60-second window
 
 export async function POST(req: NextRequest) {
+  const denied = await requireApiSession();
+  if (denied) return denied;
+
   try {
     // Rate limit by IP (10 searches/minute — plenty for normal use)
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
@@ -74,7 +78,7 @@ export async function POST(req: NextRequest) {
     const status = msg.includes("rate limit")
       ? 429
       : msg.includes("invalid or expired")
-        ? 401
+        ? 502
         : 500;
 
     return NextResponse.json(
