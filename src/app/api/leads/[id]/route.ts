@@ -3,13 +3,19 @@ import { db } from "@/lib/db/client";
 import { savedLeads } from "@/lib/db/schema";
 import { rowToSavedLead } from "@/lib/db/helpers";
 import { eq } from "drizzle-orm";
+import { requireApiSession } from "@/lib/auth/guard";
 
 const VALID_STATUSES = ["new", "saved", "contacted", "archived"];
+
+export const dynamic = "force-dynamic";
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireApiSession();
+  if (denied) return denied;
+
   try {
     const { id } = await params;
     if (!id || id.length > 200) {
@@ -64,6 +70,9 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireApiSession();
+  if (denied) return denied;
+
   try {
     const { id } = await params;
     if (!id || id.length > 200) {

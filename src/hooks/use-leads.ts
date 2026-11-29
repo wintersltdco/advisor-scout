@@ -14,9 +14,16 @@ const LEADS_KEY = ["saved-leads"];
 
 // ── API-first helpers (fall back to localStorage on 503) ──
 
+function redirectIfUnauthorized(res: Response): boolean {
+  if (res.status !== 401 || typeof window === "undefined") return false;
+  window.location.assign("/login");
+  return true;
+}
+
 async function fetchLeads(): Promise<SavedLead[]> {
   try {
     const res = await fetch("/api/leads");
+    if (redirectIfUnauthorized(res)) return [];
     if (res.ok) return res.json();
   } catch {
     /* network error — fall through */
@@ -25,16 +32,18 @@ async function fetchLeads(): Promise<SavedLead[]> {
 }
 
 async function apiSaveLead(advisor: AdvisorLead): Promise<SavedLead> {
+  let res: Response;
   try {
-    const res = await fetch("/api/leads", {
+    res = await fetch("/api/leads", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(advisor),
     });
-    if (res.ok) return res.json();
   } catch {
-    /* fall through */
+    return saveLeadLocal(advisor);
   }
+  if (redirectIfUnauthorized(res)) throw new Error("Unauthorized");
+  if (res.ok) return res.json();
   return saveLeadLocal(advisor);
 }
 
@@ -42,28 +51,32 @@ async function apiUpdateLead(
   id: string,
   updates: Partial<Pick<SavedLead, "status" | "notes">>
 ): Promise<SavedLead | null> {
+  let res: Response;
   try {
-    const res = await fetch(`/api/leads/${encodeURIComponent(id)}`, {
+    res = await fetch(`/api/leads/${encodeURIComponent(id)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(updates),
     });
-    if (res.ok) return res.json();
   } catch {
-    /* fall through */
+    return updateLeadLocal(id, updates);
   }
+  if (redirectIfUnauthorized(res)) return null;
+  if (res.ok) return res.json();
   return updateLeadLocal(id, updates);
 }
 
 async function apiDeleteLead(id: string): Promise<boolean> {
+  let res: Response;
   try {
-    const res = await fetch(`/api/leads/${encodeURIComponent(id)}`, {
+    res = await fetch(`/api/leads/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
-    if (res.ok) return true;
   } catch {
-    /* fall through */
+    return deleteLeadLocal(id);
   }
+  if (redirectIfUnauthorized(res)) return false;
+  if (res.ok) return true;
   return deleteLeadLocal(id);
 }
 
